@@ -1,0 +1,19 @@
+# Variáveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
+
+# Dependências
+node_modules/
+
+# Arquivos gerados
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operacional e editor
+.DS_Store
+.vscode/
