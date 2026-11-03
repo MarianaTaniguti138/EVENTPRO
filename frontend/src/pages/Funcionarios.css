@@ -1,0 +1,201 @@
+
+/* CONTAINER PRINCIPAL */
+.funcionarios-container {
+  max-width: 1150px;
+  margin: 45px auto;
+  padding: 30px;
+  color: #263449;
+  font-family: Arial, sans-serif;
+}
+
+.funcionarios-container h1 {
+  color: #ffffff;
+  font-size: 36px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.funcionarios-container > p {
+  color: #cbd5e1;
+  text-align: center;
+  margin-bottom: 35px;
+  font-size: 15px;
+}
+
+/* CARTÕES */
+.funcionarios-formulario,
+.funcionarios-lista {
+  background: #ffffff;
+  padding: 30px;
+  margin-bottom: 28px;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+
+/* TÍTULOS DOS CARTÕES */
+.funcionarios-formulario h2,
+.funcionarios-lista h2 {
+  color: #1e293b;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 25px;
+}
+
+/* FORMULÁRIO */
+.funcionarios-formulario form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.funcionarios-formulario label {
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+/* CAMPOS */
+.funcionarios-formulario input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.funcionarios-formulario input:focus {
+  background-color: #ffffff !important;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
+}
+
+/* BOTÕES */
+.funcionarios-container button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.funcionarios-formulario form button {
+  margin-top: 12px;
+}
+
+.funcionarios-container button:hover:not(:disabled) {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.funcionarios-container button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* BOTÃO DE CANCELAR */
+.funcionarios-formulario form button[type="button"] {
+  background: #64748b;
+}
+
+.funcionarios-formulario form button[type="button"]:hover:not(:disabled) {
+  background: #475569;
+}
+
+/* TABELA */
+.funcionarios-lista {
+  overflow-x: auto;
+}
+
+.funcionarios-lista table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  min-width: 600px;
+}
+
+.funcionarios-lista th,
+.funcionarios-lista td {
+  padding: 15px 13px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 14px;
+}
+
+.funcionarios-lista th {
+  background: #eff4fa;
+  color: #334155;
+  font-weight: 700;
+}
+
+.funcionarios-lista td {
+  color: #475569;
+}
+
+.funcionarios-lista tbody tr:hover {
+  background: #f8fafc;
+}
+
+.funcionarios-lista tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* BOTÃO EDITAR */
+.funcionarios-lista button {
+  padding: 9px 16px;
+  font-size: 13px;
+}
+
+/* MENSAGENS */
+.funcionarios-container .sucesso {
+  color: #166534;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  padding: 13px;
+  border-radius: 8px;
+  text-align: center;
+  margin-top: 18px;
+}
+
+.funcionarios-container .erro {
+  color: #b91c1c;
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  padding: 13px;
+  border-radius: 8px;
+  text-align: center;
+  margin-top: 18px;
+}
+
+/* RESPONSIVIDADE */
+@media (max-width: 768px) {
+  .funcionarios-container {
+    margin: 20px auto;
+    padding: 15px;
+  }
+
+  .funcionarios-container h1 {
+    font-size: 28px;
+  }
+
+  .funcionarios-formulario,
+  .funcionarios-lista {
+    padding: 20px 15px;
+  }
+
+  .funcionarios-formulario h2,
+  .funcionarios-lista h2 {
+    font-size: 19px;
+  }
+}

@@ -1,3 +1,4 @@
+
 const pool = require('../config/db');
 const bcrypt = require('bcryptjs');
 
@@ -10,7 +11,8 @@ const listarUsuarios = async () => {
       email,
       nivel_acesso,
       ativo,
-      data_criacao
+      data_criacao,
+      id_funcionario
     FROM usuarios
     ORDER BY nome
   `);
@@ -44,6 +46,54 @@ const atualizarUsuario = async (id, nome, email, nivel_acesso) => {
   return resultado.affectedRows;
 };
 
+// Associar ou desassociar usuário a um funcionário
+const associarFuncionario = async (idUsuario, idFuncionario) => {
+  const [usuarios] = await pool.query(
+    `SELECT id_usuario
+     FROM usuarios
+     WHERE id_usuario = ?`,
+    [idUsuario]
+  );
+
+  if (usuarios.length === 0) {
+    return false;
+  }
+
+  if (idFuncionario !== null) {
+    const [funcionarios] = await pool.query(
+      `SELECT id_funcionario
+       FROM funcionarios
+       WHERE id_funcionario = ?`,
+      [idFuncionario]
+    );
+
+    if (funcionarios.length === 0) {
+      throw new Error('Funcionário não encontrado.');
+    }
+
+    const [vinculos] = await pool.query(
+      `SELECT id_usuario
+       FROM usuarios
+       WHERE id_funcionario = ?
+         AND id_usuario <> ?`,
+      [idFuncionario, idUsuario]
+    );
+
+    if (vinculos.length > 0) {
+      throw new Error('Este funcionário já está associado a outro usuário.');
+    }
+  }
+
+  const [resultado] = await pool.query(
+    `UPDATE usuarios
+     SET id_funcionario = ?
+     WHERE id_usuario = ?`,
+    [idFuncionario, idUsuario]
+  );
+
+  return resultado.affectedRows;
+};
+
 // Desativar usuário
 const desativarUsuario = async (id) => {
   const [resultado] = await pool.query(
@@ -60,5 +110,6 @@ module.exports = {
   listarUsuarios,
   cadastrarUsuario,
   atualizarUsuario,
+  associarFuncionario,
   desativarUsuario
 };

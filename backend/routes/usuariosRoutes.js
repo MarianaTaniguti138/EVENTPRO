@@ -1,3 +1,4 @@
+
 const express = require('express');
 const router = express.Router();
 
@@ -9,8 +10,14 @@ router.get('/', usuariosController.listarUsuarios);
 // Cadastrar usuário
 router.post('/', usuariosController.cadastrarUsuario);
 
-// Editar usuário
+// Atualizar usuário
 router.put('/:id', usuariosController.atualizarUsuario);
+
+// Associar ou desassociar funcionário
+router.patch(
+  '/:id/funcionario',
+  usuariosController.associarFuncionario
+);
 
 // Desativar usuário
 router.patch('/:id/desativar', usuariosController.desativarUsuario);

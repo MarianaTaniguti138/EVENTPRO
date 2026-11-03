@@ -1,52 +1,55 @@
-import { useEffect, useState, useCallback } from 'react';
+
+import { useEffect, useState } from 'react';
 import './Usuarios.css';
 
 const API = 'http://localhost:3000/api/usuarios';
+const API_FUNCIONARIOS = 'http://localhost:3000/api/funcionarios';
 
 function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
+  const [funcionarios, setFuncionarios] = useState([]);
+
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [nivelAcesso, setNivelAcesso] = useState('Atendimento');
+  const [funcionarioId, setFuncionarioId] = useState('');
+
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
 
-  // Buscar usuários cadastrados
-  const carregarUsuarios = useCallback(async () => {
-    try {
-      const resposta = await fetch(API);
-
-      if (!resposta.ok) {
-        throw new Error('Não foi possível carregar os usuários.');
-      }
-
-      const dados = await resposta.json();
-      setUsuarios(Array.isArray(dados) ? dados : []);
-      setErro('');
-    } catch (error) {
-      setErro(error.message);
-    }
-  }, []);
-
-  // Carregar a lista ao abrir a página
+  // Carregar usuários e funcionários
   useEffect(() => {
     let ativo = true;
 
-    async function buscarUsuarios() {
+    async function carregarDados() {
       try {
-        const resposta = await fetch(API);
+        const [respostaUsuarios, respostaFuncionarios] =
+          await Promise.all([
+            fetch(API),
+            fetch(API_FUNCIONARIOS)
+          ]);
 
-        if (!resposta.ok) {
-          throw new Error('Não foi possível carregar os usuários.');
+        if (!respostaUsuarios.ok || !respostaFuncionarios.ok) {
+          throw new Error('Não foi possível carregar os dados.');
         }
 
-        const dados = await resposta.json();
+        const dadosUsuarios = await respostaUsuarios.json();
+        const dadosFuncionarios = await respostaFuncionarios.json();
 
         if (ativo) {
-          setUsuarios(Array.isArray(dados) ? dados : []);
+          setUsuarios(
+            Array.isArray(dadosUsuarios) ? dadosUsuarios : []
+          );
+
+          setFuncionarios(
+            Array.isArray(dadosFuncionarios)
+              ? dadosFuncionarios
+              : []
+          );
+
           setErro('');
         }
       } catch (error) {
@@ -56,19 +59,46 @@ function Usuarios() {
       }
     }
 
-    buscarUsuarios();
+    carregarDados();
 
     return () => {
       ativo = false;
     };
   }, []);
 
-  // Limpar o formulário
+  // Atualizar listas
+  async function carregarUsuarios() {
+    const resposta = await fetch(API);
+
+    if (!resposta.ok) {
+      throw new Error('Não foi possível atualizar os usuários.');
+    }
+
+    const dados = await resposta.json();
+    setUsuarios(Array.isArray(dados) ? dados : []);
+  }
+
+  async function carregarFuncionarios() {
+    const resposta = await fetch(API_FUNCIONARIOS);
+
+    if (!resposta.ok) {
+      throw new Error('Não foi possível atualizar os funcionários.');
+    }
+
+    const dados = await resposta.json();
+
+    setFuncionarios(
+      Array.isArray(dados) ? dados : []
+    );
+  }
+
+  // Limpar formulário
   function limparFormulario() {
     setNome('');
     setEmail('');
     setSenha('');
     setNivelAcesso('Atendimento');
+    setFuncionarioId('');
     setEditandoId(null);
   }
 
@@ -92,8 +122,17 @@ function Usuarios() {
           },
           body: JSON.stringify(
             editando
-              ? { nome, email, nivel_acesso: nivelAcesso }
-              : { nome, email, senha, nivel_acesso: nivelAcesso }
+              ? {
+                  nome,
+                  email,
+                  nivel_acesso: nivelAcesso
+                }
+              : {
+                  nome,
+                  email,
+                  senha,
+                  nivel_acesso: nivelAcesso
+                }
           )
         }
       );
@@ -108,6 +147,35 @@ function Usuarios() {
         );
       }
 
+      const idUsuario = editando
+        ? editandoId
+        : dados.id;
+
+      // Associar usuário ao funcionário selecionado
+      const respostaAssociacao = await fetch(
+        `${API}/${idUsuario}/funcionario`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            id_funcionario: funcionarioId
+              ? Number(funcionarioId)
+              : null
+          })
+        }
+      );
+
+      const dadosAssociacao = await respostaAssociacao.json();
+
+      if (!respostaAssociacao.ok) {
+        throw new Error(
+          dadosAssociacao.mensagem ||
+          'Não foi possível associar o funcionário.'
+        );
+      }
+
       setMensagem(
         editando
           ? 'Usuário atualizado com sucesso!'
@@ -115,7 +183,9 @@ function Usuarios() {
       );
 
       limparFormulario();
+
       await carregarUsuarios();
+      await carregarFuncionarios();
 
     } catch (error) {
       setErro(error.message);
@@ -131,10 +201,19 @@ function Usuarios() {
     setEmail(usuario.email);
     setNivelAcesso(usuario.nivel_acesso);
     setSenha('');
+    setFuncionarioId(
+      usuario.id_funcionario
+        ? String(usuario.id_funcionario)
+        : ''
+    );
+
     setMensagem('');
     setErro('');
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
   }
 
   // Desativar usuário
@@ -160,7 +239,8 @@ function Usuarios() {
 
       if (!resposta.ok) {
         throw new Error(
-          dados.mensagem || 'Não foi possível desativar o usuário.'
+          dados.mensagem ||
+          'Não foi possível desativar o usuário.'
         );
       }
 
@@ -177,6 +257,26 @@ function Usuarios() {
     }
   }
 
+  // Mostrar funcionário associado
+  function nomeFuncionario(id) {
+    const funcionario = funcionarios.find(
+      (item) => item.id_funcionario === id
+    );
+
+    return funcionario ? funcionario.nome : '-';
+  }
+
+  // Mostrar apenas funcionários disponíveis
+  const funcionariosDisponiveis = funcionarios.filter(
+    (funcionario) =>
+      !funcionario.id_usuario ||
+      Number(funcionario.id_usuario) === Number(
+        usuarios.find(
+          (usuario) => usuario.id_usuario === editandoId
+        )?.id_usuario
+      )
+  );
+
   return (
     <main className="usuarios-container">
 
@@ -189,7 +289,9 @@ function Usuarios() {
       <section className="usuarios-formulario">
 
         <h2>
-          {editandoId ? 'Editar usuário' : 'Cadastrar usuário'}
+          {editandoId !== null
+            ? 'Editar usuário'
+            : 'Cadastrar usuário'}
         </h2>
 
         <form onSubmit={salvarUsuario}>
@@ -236,15 +338,36 @@ function Usuarios() {
             <option value="Logística">Logística</option>
           </select>
 
+          <label htmlFor="funcionarioId">
+            Funcionário associado (opcional)
+          </label>
+
+          <select
+            id="funcionarioId"
+            value={funcionarioId}
+            onChange={(event) => setFuncionarioId(event.target.value)}
+          >
+            <option value="">Nenhum funcionário</option>
+
+            {funcionariosDisponiveis.map((funcionario) => (
+              <option
+                key={funcionario.id_funcionario}
+                value={funcionario.id_funcionario}
+              >
+                {funcionario.nome} - {funcionario.cargo}
+              </option>
+            ))}
+          </select>
+
           <button type="submit" disabled={carregando}>
             {carregando
               ? 'Salvando...'
-              : editandoId
+              : editandoId !== null
                 ? 'Salvar alterações'
                 : 'Cadastrar usuário'}
           </button>
 
-          {editandoId && (
+          {editandoId !== null && (
             <button
               type="button"
               onClick={limparFormulario}
@@ -281,6 +404,7 @@ function Usuarios() {
                 <th>Nome</th>
                 <th>E-mail</th>
                 <th>Nível de acesso</th>
+                <th>Funcionário</th>
                 <th>Status</th>
                 <th>Ações</th>
               </tr>
@@ -293,6 +417,9 @@ function Usuarios() {
                   <td>{usuario.nome}</td>
                   <td>{usuario.email}</td>
                   <td>{usuario.nivel_acesso}</td>
+                  <td>
+                    {nomeFuncionario(usuario.id_funcionario)}
+                  </td>
                   <td>
                     {usuario.ativo ? 'Ativo' : 'Inativo'}
                   </td>
@@ -307,7 +434,9 @@ function Usuarios() {
                     {usuario.ativo ? (
                       <button
                         type="button"
-                        onClick={() => desativarUsuario(usuario.id_usuario)}
+                        onClick={() =>
+                          desativarUsuario(usuario.id_usuario)
+                        }
                       >
                         Desativar
                       </button>
@@ -329,6 +458,3 @@ function Usuarios() {
 }
 
 export default Usuarios;
-
-
-

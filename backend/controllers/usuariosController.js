@@ -84,6 +84,57 @@ const atualizarUsuario = async (req, res) => {
   }
 };
 
+// Associar usuário a um funcionário
+const associarFuncionario = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { id_funcionario } = req.body;
+
+    const idUsuario = Number(id);
+
+    if (!Number.isInteger(idUsuario) || idUsuario <= 0) {
+      return res.status(400).json({
+        mensagem: 'ID de usuário inválido.'
+      });
+    }
+
+    if (
+      id_funcionario !== null &&
+      (
+        id_funcionario === undefined ||
+        !Number.isInteger(Number(id_funcionario)) ||
+        Number(id_funcionario) <= 0
+      )
+    ) {
+      return res.status(400).json({
+        mensagem: 'ID de funcionário inválido.'
+      });
+    }
+
+    const resultado = await usuariosService.associarFuncionario(
+      idUsuario,
+      id_funcionario === null ? null : Number(id_funcionario)
+    );
+
+    if (!resultado) {
+      return res.status(404).json({
+        mensagem: 'Usuário não encontrado.'
+      });
+    }
+
+    res.json({
+      mensagem: 'Funcionário associado ao usuário com sucesso!'
+    });
+
+  } catch (error) {
+    console.error('Erro ao associar funcionário:', error);
+
+    res.status(400).json({
+      mensagem: error.message
+    });
+  }
+};
+
 // Desativar usuário
 const desativarUsuario = async (req, res) => {
   try {
@@ -113,5 +164,6 @@ module.exports = {
   listarUsuarios,
   cadastrarUsuario,
   atualizarUsuario,
+  associarFuncionario,
   desativarUsuario
 };
