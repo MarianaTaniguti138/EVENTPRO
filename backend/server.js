@@ -7,7 +7,8 @@ const usuariosRoutes = require('./routes/usuariosRoutes');
 
 // Importar as rotas de funcionários
 const funcionariosRoutes = require('./routes/funcionarioRoutes');
-
+// Importar as rotas de clientes
+const clientesRoutes = require('./routes/clienteRoutes');
 const app = express();
 
 // Middlewares
@@ -26,7 +27,8 @@ app.use('/api/usuarios', usuariosRoutes);
 
 // Rotas de funcionários (RF_B2)
 app.use('/api/funcionarios', funcionariosRoutes);
-
+// Rotas de clientes (RF_B3)
+app.use('/api/clientes', clientesRoutes);
 // Porta do servidor
 const PORT = process.env.PORT || 3000;
 
