@@ -1,68 +1,178 @@
-
 .clientes-container {
-  max-width: 1000px;
-  margin: 40px auto;
-  padding: 30px;
-  background-color: #ffffff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+width: calc(100% - 40px);
+max-width: 1100px;
+margin: 45px auto;
+padding: 38px;
+background: #ffffff;
+border: 1px solid #e8eaf0;
+border-radius: 16px;
+box-shadow: 0 12px 35px rgba(0, 0, 0, 0.12);
+box-sizing: border-box;
 }
 
 .clientes-container h1 {
-  margin-bottom: 25px;
-  color: #333333;
-}
-
-.clientes-container form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 25px;
-}
-
-.clientes-container input {
-  flex: 1;
-  min-width: 180px;
-  padding: 12px;
-  border: 1px solid #cccccc;
-  border-radius: 5px;
-  font-size: 14px;
-}
-
-.clientes-container button {
-  padding: 12px 20px;
-  background-color: #2563a6;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.clientes-container button:hover {
-  background-color: #194d83;
+margin: 0 0 10px;
+color: #202b3c;
+font-size: 32px;
+font-weight: 700;
+text-align: center;
 }
 
 .clientes-container h2 {
-  margin: 25px 0 15px;
-  color: #333333;
+margin: 35px 0 18px;
+color: #26364b;
+font-size: 21px;
+font-weight: 600;
+text-align: left;
+}
+
+.clientes-container form {
+display: grid;
+grid-template-columns: 1.3fr 1.2fr 1fr auto;
+align-items: end;
+gap: 14px;
+margin-top: 30px;
+}
+
+.clientes-container input {
+width: 100%;
+min-width: 0;
+padding: 14px 15px;
+color: #26364b;
+background: #f8fafc;
+border: 1px solid #d9e0e9;
+border-radius: 8px;
+font-size: 14px;
+outline: none;
+box-sizing: border-box;
+transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.clientes-container input::placeholder {
+color: #8491a3;
+}
+
+.clientes-container input:focus {
+background: #ffffff;
+border-color: #3478c5;
+box-shadow: 0 0 0 3px rgba(52, 120, 197, 0.13);
+}
+
+.clientes-container button {
+padding: 14px 20px;
+color: #ffffff;
+background: #2869ad;
+border: none;
+border-radius: 8px;
+font-size: 14px;
+font-weight: 600;
+white-space: nowrap;
+cursor: pointer;
+transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.clientes-container button:hover {
+background: #1d528d;
+box-shadow: 0 5px 12px rgba(40, 105, 173, 0.22);
+transform: translateY(-1px);
+}
+
+.clientes-container button:active {
+transform: translateY(0);
+}
+
+.clientes-mensagem {
+margin: 20px 0 0;
+padding: 12px 15px;
+color: #17643a;
+background: #eaf7ef;
+border: 1px solid #c8ead4;
+border-radius: 8px;
+font-size: 14px;
+text-align: center;
+}
+
+.clientes-tabela-wrapper {
+width: 100%;
+overflow-x: auto;
+border: 1px solid #e1e6ed;
+border-radius: 10px;
 }
 
 .clientes-container table {
-  width: 100%;
-  border-collapse: collapse;
+width: 100%;
+border-collapse: collapse;
+text-align: left;
 }
 
 .clientes-container th,
 .clientes-container td {
-  padding: 12px;
-  border: 1px solid #dddddd;
-  text-align: left;
+padding: 15px 17px;
+border-bottom: 1px solid #e9edf2;
+color: #455468;
+font-size: 14px;
+text-align: left;
 }
 
 .clientes-container th {
-  background-color: #f2f2f2;
+color: #34445a;
+background: #f1f5f9;
+font-size: 13px;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 0.4px;
 }
 
-.clientes-container tr:nth-child(even) {
-  background-color: #f9f9f9;
+.clientes-container tbody tr:nth-child(even) {
+background: #f9fbfd;
+}
+
+.clientes-container tbody tr:hover {
+background: #edf5ff;
+}
+
+.clientes-container tbody tr:last-child td {
+border-bottom: none;
+}
+
+.clientes-container td[colspan=“3”] {
+padding: 25px;
+color: #8491a3;
+text-align: center;
+}
+
+@media (max-width: 850px) {
+.clientes-container form {
+grid-template-columns: 1fr 1fr;
+}
+
+.clientes-container button {
+width: 100%;
+}
+}
+
+@media (max-width: 550px) {
+.clientes-container {
+width: calc(100% - 24px);
+margin: 20px auto;
+padding: 22px 16px;
+}
+
+.clientes-container h1 {
+font-size: 25px;
+}
+
+.clientes-container h2 {
+font-size: 18px;
+}
+
+.clientes-container form {
+grid-template-columns: 1fr;
+}
+
+.clientes-container th,
+.clientes-container td {
+padding: 12px;
+font-size: 13px;
+}
 }

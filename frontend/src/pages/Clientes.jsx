@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import './Clientes.css';
 
@@ -9,14 +8,12 @@ function Clientes() {
   const [telefone, setTelefone] = useState('');
   const [mensagem, setMensagem] = useState('');
 
-  // Carregar clientes ao abrir a página
   useEffect(() => {
     fetch('http://localhost:3000/api/clientes')
       .then((resposta) => {
         if (!resposta.ok) {
           throw new Error('Erro ao carregar clientes.');
         }
-
         return resposta.json();
       })
       .then((dados) => setClientes(dados))
@@ -25,7 +22,6 @@ function Clientes() {
       });
   }, []);
 
-  // Cadastrar cliente
   const cadastrarCliente = async (e) => {
     e.preventDefault();
     setMensagem('');
@@ -51,15 +47,17 @@ function Clientes() {
       }
 
       setMensagem('Cliente cadastrado com sucesso!');
-
       setNome('');
       setCpfCnpj('');
       setTelefone('');
 
-      // Atualizar a lista após o cadastro
       const novaResposta = await fetch(
         'http://localhost:3000/api/clientes'
       );
+
+      if (!novaResposta.ok) {
+        throw new Error('Erro ao atualizar clientes.');
+      }
 
       const novosClientes = await novaResposta.json();
       setClientes(novosClientes);
@@ -102,37 +100,43 @@ function Clientes() {
         </button>
       </form>
 
-      {mensagem && <p>{mensagem}</p>}
+      {mensagem && (
+        <p className="clientes-mensagem">
+          {mensagem}
+        </p>
+      )}
 
       <h2>Clientes cadastrados</h2>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>CPF/CNPJ</th>
-            <th>Telefone</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {clientes.map((cliente) => (
-            <tr key={cliente.id_cliente}>
-              <td>{cliente.nome}</td>
-              <td>{cliente.cpf_cnpj}</td>
-              <td>{cliente.telefone || '-'}</td>
-            </tr>
-          ))}
-
-          {clientes.length === 0 && (
+      <div className="clientes-tabela-wrapper">
+        <table>
+          <thead>
             <tr>
-              <td colSpan="3">
-                Nenhum cliente cadastrado.
-              </td>
+              <th>Nome</th>
+              <th>CPF/CNPJ</th>
+              <th>Telefone</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+
+          <tbody>
+            {clientes.map((cliente) => (
+              <tr key={cliente.id_cliente}>
+                <td>{cliente.nome}</td>
+                <td>{cliente.cpf_cnpj}</td>
+                <td>{cliente.telefone || '-'}</td>
+              </tr>
+            ))}
+
+            {clientes.length === 0 && (
+              <tr>
+                <td colSpan="3">
+                  Nenhum cliente cadastrado.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
