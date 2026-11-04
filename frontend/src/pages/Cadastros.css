@@ -1,0 +1,168 @@
+.cadastros-container {
+  max-width: 1150px;
+  margin: 45px auto;
+  padding: 30px;
+  color: #263449;
+  font-family: Arial, sans-serif;
+}
+
+.cadastros-container h1 {
+  color: #ffffff;
+  font-size: 36px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.cadastros-formulario,
+.cadastros-lista {
+  background: #ffffff;
+  padding: 30px;
+  margin-bottom: 28px;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+
+.cadastros-formulario h2,
+.cadastros-lista h2 {
+  color: #1e293b;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 25px;
+}
+
+.cadastros-formulario form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cadastros-formulario label {
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+.cadastros-formulario input,
+.cadastros-formulario textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  background-color: #f8fafc;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.cadastros-formulario input:focus,
+.cadastros-formulario textarea:focus {
+  background-color: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
+}
+
+.cadastros-formulario textarea {
+  resize: vertical;
+}
+
+.cadastros-container button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cadastros-container button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.cadastros-container button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cadastros-formulario form button[type="button"] {
+  background: #64748b;
+}
+
+.cadastros-lista {
+  overflow-x: auto;
+}
+
+.cadastros-lista table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+.cadastros-lista th,
+.cadastros-lista td {
+  padding: 15px 13px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 14px;
+}
+
+.cadastros-lista th {
+  background: #eff4fa;
+  color: #334155;
+}
+
+.cadastros-lista td {
+  color: #475569;
+}
+
+.cadastros-lista tbody tr:hover {
+  background: #f8fafc;
+}
+
+.cadastros-container .sucesso,
+.cadastros-container .erro {
+  padding: 13px;
+  border-radius: 8px;
+  text-align: center;
+  margin-top: 18px;
+}
+
+.cadastros-container .sucesso {
+  color: #166534;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+}
+
+.cadastros-container .erro {
+  color: #b91c1c;
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+}
+
+@media (max-width: 768px) {
+  .cadastros-container {
+    margin: 20px auto;
+    padding: 15px;
+  }
+
+  .cadastros-container h1 {
+    font-size: 28px;
+  }
+
+  .cadastros-formulario,
+  .cadastros-lista {
+    padding: 20px 15px;
+  }
+
+  .cadastros-formulario h2,
+  .cadastros-lista h2 {
+    font-size: 19px;
+  }
+}

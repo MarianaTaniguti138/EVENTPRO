@@ -1,0 +1,196 @@
+import { useEffect, useState } from 'react';
+import './Cadastros.css';
+
+const API = 'http://localhost:3000/api/fornecedores';
+
+function Fornecedores() {
+  const [fornecedores, setFornecedores] = useState([]);
+  const [nome, setNome] = useState('');
+  const [cnpj, setCnpj] = useState('');
+  const [telefone, setTelefone] = useState('');
+  const [email, setEmail] = useState('');
+  const [mensagem, setMensagem] = useState('');
+  const [erro, setErro] = useState('');
+  const [carregando, setCarregando] = useState(false);
+  const [editandoId, setEditandoId] = useState(null);
+
+  async function atualizarLista() {
+    try {
+      const resposta = await fetch(API);
+
+      if (!resposta.ok) {
+        throw new Error('Não foi possível carregar os fornecedores.');
+      }
+
+      const dados = await resposta.json();
+      setFornecedores(Array.isArray(dados) ? dados : []);
+      setErro('');
+    } catch (error) {
+      setErro(error.message);
+    }
+  }
+
+  useEffect(() => {
+    let ativo = true;
+
+    fetch(API)
+      .then((resposta) => {
+        if (!resposta.ok) {
+          throw new Error('Não foi possível carregar os fornecedores.');
+        }
+
+        return resposta.json();
+      })
+      .then((dados) => {
+        if (ativo) {
+          setFornecedores(Array.isArray(dados) ? dados : []);
+          setErro('');
+        }
+      })
+      .catch((error) => {
+        if (ativo) {
+          setErro(error.message);
+        }
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  function limparFormulario() {
+    setNome('');
+    setCnpj('');
+    setTelefone('');
+    setEmail('');
+    setEditandoId(null);
+  }
+
+  async function salvarFornecedor(event) {
+    event.preventDefault();
+    setMensagem('');
+    setErro('');
+    setCarregando(true);
+
+    try {
+      const editando = editandoId !== null;
+      const resposta = await fetch(editando ? `${API}/${editandoId}` : API, {
+        method: editando ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, cnpj, telefone, email })
+      });
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(dados.mensagem || 'Não foi possível salvar o fornecedor.');
+      }
+
+      setMensagem(editando
+        ? 'Fornecedor atualizado com sucesso!'
+        : 'Fornecedor cadastrado com sucesso!');
+      limparFormulario();
+      await atualizarLista();
+    } catch (error) {
+      setErro(error.message);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  function editarFornecedor(fornecedor) {
+    setEditandoId(fornecedor.id_fornecedor);
+    setNome(fornecedor.nome);
+    setCnpj(fornecedor.cnpj);
+    setTelefone(fornecedor.telefone || '');
+    setEmail(fornecedor.email || '');
+    setMensagem('');
+    setErro('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  return (
+    <main className="cadastros-container">
+      <h1>Gerenciar fornecedores</h1>
+
+      <section className="cadastros-formulario">
+        <h2>{editandoId !== null ? 'Editar fornecedor' : 'Cadastrar fornecedor'}</h2>
+        <form onSubmit={salvarFornecedor}>
+          <label htmlFor="nomeFornecedor">Nome</label>
+          <input
+            id="nomeFornecedor"
+            value={nome}
+            onChange={(event) => setNome(event.target.value)}
+            required
+          />
+
+          <label htmlFor="cnpjFornecedor">CNPJ</label>
+          <input
+            id="cnpjFornecedor"
+            value={cnpj}
+            onChange={(event) => setCnpj(event.target.value)}
+            inputMode="numeric"
+            required
+          />
+
+          <label htmlFor="telefoneFornecedor">Telefone</label>
+          <input
+            id="telefoneFornecedor"
+            type="tel"
+            value={telefone}
+            onChange={(event) => setTelefone(event.target.value)}
+          />
+
+          <label htmlFor="emailFornecedor">E-mail</label>
+          <input
+            id="emailFornecedor"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+
+          <button type="submit" disabled={carregando}>
+            {carregando ? 'Salvando...' : editandoId !== null ? 'Salvar alterações' : 'Cadastrar fornecedor'}
+          </button>
+          {editandoId !== null && (
+            <button type="button" onClick={limparFormulario} disabled={carregando}>
+              Cancelar edição
+            </button>
+          )}
+        </form>
+
+        {mensagem && <p className="sucesso">{mensagem}</p>}
+        {erro && <p className="erro">{erro}</p>}
+      </section>
+
+      <section className="cadastros-lista">
+        <h2>Fornecedores cadastrados</h2>
+        {fornecedores.length === 0 ? (
+          <p>Nenhum fornecedor encontrado.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr><th>Nome</th><th>CNPJ</th><th>Telefone</th><th>E-mail</th><th>Ações</th></tr>
+            </thead>
+            <tbody>
+              {fornecedores.map((fornecedor) => (
+                <tr key={fornecedor.id_fornecedor}>
+                  <td>{fornecedor.nome}</td>
+                  <td>{fornecedor.cnpj}</td>
+                  <td>{fornecedor.telefone || '-'}</td>
+                  <td>{fornecedor.email || '-'}</td>
+                  <td>
+                    <button type="button" onClick={() => editarFornecedor(fornecedor)}>
+                      Editar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default Fornecedores;
