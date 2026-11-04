@@ -25,6 +25,9 @@ function App() {
         <button onClick={() => setPagina('fornecedores')}>
           Fornecedores
         </button>
+        <button onClick={() => setPagina('categorias')}>
+          Categorias
+        </button>
       </nav>
 
       {pagina === 'usuarios' ? (

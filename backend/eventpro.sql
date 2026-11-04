@@ -29,3 +29,9 @@ CREATE TABLE IF NOT EXISTS fornecedores (
     telefone VARCHAR(20),
     email VARCHAR(150)
 );
+
+CREATE TABLE IF NOT EXISTS categorias (
+    id_categoria INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL UNIQUE,
+    descricao VARCHAR(255)
+);
