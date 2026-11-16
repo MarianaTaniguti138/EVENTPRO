@@ -1,0 +1,243 @@
+
+/* Página de equipamentos */
+.equipamentos-container {
+  width: min(1100px, 92%);
+  margin: 45px auto;
+  color: #263449;
+}
+
+/* Cabeçalho */
+.equipamentos-cabecalho {
+  margin-bottom: 30px;
+}
+
+.equipamentos-cabecalho h1 {
+  margin: 0 0 8px;
+  color: #174d82;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.equipamentos-cabecalho p {
+  margin: 0;
+  color: #718096;
+  font-size: 15px;
+}
+
+/* Formulário e listagem */
+.equipamentos-formulario,
+.equipamentos-lista {
+  background: #ffffff;
+  border: 1px solid #e5eaf0;
+  border-radius: 12px;
+  padding: 28px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 16px rgba(25, 55, 90, 0.06);
+}
+
+/* Títulos das seções */
+.secao-cabecalho {
+  margin-bottom: 24px;
+}
+
+.secao-cabecalho h2 {
+  margin: 0 0 7px;
+  color: #263449;
+  font-size: 21px;
+}
+
+.secao-cabecalho p {
+  margin: 0;
+  color: #718096;
+  font-size: 14px;
+}
+
+/* Campos */
+.equipamentos-formulario form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.equipamentos-formulario .campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.equipamentos-formulario .campo:first-child {
+  grid-column: 1 / -1;
+}
+
+.equipamentos-formulario label {
+  color: #34445a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.equipamentos-formulario input,
+.equipamentos-formulario select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d5dce5;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #263449;
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.equipamentos-formulario input:focus,
+.equipamentos-formulario select:focus {
+  border-color: #2878c7;
+  box-shadow: 0 0 0 3px rgba(40, 120, 199, 0.12);
+}
+
+/* Botões */
+.formulario-acoes {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 5px;
+}
+
+.formulario-acoes button {
+  width: auto;
+  min-width: 165px;
+  min-height: 42px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 7px;
+  background: #2169ad;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.formulario-acoes button:hover {
+  background: #174d82;
+}
+
+.formulario-acoes .botao-secundario {
+  background: #edf1f5;
+  color: #43536a;
+}
+
+.formulario-acoes .botao-secundario:hover {
+  background: #dfe6ee;
+}
+
+.formulario-acoes button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Tabela */
+.tabela-responsiva {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.equipamentos-lista table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.equipamentos-lista th {
+  padding: 15px 14px;
+  background: #f2f6fa;
+  color: #43536a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.equipamentos-lista td {
+  padding: 15px 14px;
+  border-bottom: 1px solid #edf0f4;
+  color: #34445a;
+  font-size: 14px;
+}
+
+.equipamentos-lista tbody tr:hover {
+  background: #f8fafc;
+}
+
+/* Estado do equipamento */
+.situacao-etiqueta {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #e7f4ec;
+  color: #267448;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Lista vazia */
+.lista-vazia {
+  padding: 25px;
+  border: 1px dashed #d5dce5;
+  border-radius: 8px;
+  color: #718096;
+  text-align: center;
+}
+
+/* Mensagens */
+.mensagem-sucesso,
+.mensagem-erro {
+  padding: 13px 16px;
+  margin-bottom: 20px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.mensagem-sucesso {
+  background: #e7f4ec;
+  color: #267448;
+}
+
+.mensagem-erro {
+  background: #fdecec;
+  color: #b42318;
+}
+
+/* Responsividade */
+@media (max-width: 650px) {
+  .equipamentos-container {
+    width: 94%;
+    margin: 25px auto;
+  }
+
+  .equipamentos-formulario,
+  .equipamentos-lista {
+    padding: 18px;
+  }
+
+  .equipamentos-formulario form {
+    grid-template-columns: 1fr;
+  }
+
+  .equipamentos-formulario .campo:first-child,
+  .formulario-acoes {
+    grid-column: auto;
+  }
+
+  .formulario-acoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .formulario-acoes button {
+    width: 100%;
+  }
+
+  .equipamentos-cabecalho h1 {
+    font-size: 25px;
+  }
+}
