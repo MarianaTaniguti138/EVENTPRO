@@ -1,6 +1,8 @@
+
 CREATE DATABASE IF NOT EXISTS eventpro;
 USE eventpro;
 
+-- Funcionários
 CREATE TABLE IF NOT EXISTS funcionarios (
     id_funcionario INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
@@ -8,6 +10,7 @@ CREATE TABLE IF NOT EXISTS funcionarios (
     telefone VARCHAR(20)
 );
 
+-- Usuários
 CREATE TABLE IF NOT EXISTS usuarios (
     id_usuario INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
@@ -22,6 +25,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
         REFERENCES funcionarios(id_funcionario)
 );
 
+-- Fornecedores
 CREATE TABLE IF NOT EXISTS fornecedores (
     id_fornecedor INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
@@ -30,8 +34,30 @@ CREATE TABLE IF NOT EXISTS fornecedores (
     email VARCHAR(150)
 );
 
+-- Categorias
 CREATE TABLE IF NOT EXISTS categorias (
     id_categoria INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL UNIQUE,
     descricao VARCHAR(255)
+);
+
+-- Clientes
+CREATE TABLE IF NOT EXISTS clientes (
+    id_cliente INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    cpf_cnpj VARCHAR(20) NOT NULL UNIQUE,
+    telefone VARCHAR(20),
+    email VARCHAR(150),
+    endereco VARCHAR(255)
+);
+
+-- Equipamentos
+CREATE TABLE IF NOT EXISTS equipamentos (
+    id_equipamento INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL UNIQUE,
+    situacao VARCHAR(30) NOT NULL,
+    id_categoria INT NOT NULL,
+    CONSTRAINT fk_equipamento_categoria
+        FOREIGN KEY (id_categoria)
+        REFERENCES categorias(id_categoria)
 );

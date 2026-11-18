@@ -1,4 +1,3 @@
-
 const usuariosService = require('../services/usuarioService');
 
 // Listar usuários

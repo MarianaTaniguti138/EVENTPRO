@@ -2,9 +2,31 @@ const express = require('express');
 const router = express.Router();
 
 const categoriaController = require('../controllers/categoriaController');
+const autenticarToken = require('../middleware/authMiddleware');
+const verificarPermissao = require('../middleware/permissaoMiddleware');
 
-router.get('/', categoriaController.listarCategorias);
-router.post('/', categoriaController.cadastrarCategoria);
-router.put('/:id', categoriaController.atualizarCategoria);
+// Todas as rotas exigem login
+router.use(autenticarToken);
+
+// Consultar categorias
+router.get(
+  '/',
+  verificarPermissao('Administrador', 'Atendimento', 'Logística'),
+  categoriaController.listarCategorias
+);
+
+// Cadastrar categorias: somente Administrador
+router.post(
+  '/',
+  verificarPermissao('Administrador'),
+  categoriaController.cadastrarCategoria
+);
+
+// Atualizar categorias: somente Administrador
+router.put(
+  '/:id',
+  verificarPermissao('Administrador'),
+  categoriaController.atualizarCategoria
+);
 
 module.exports = router;

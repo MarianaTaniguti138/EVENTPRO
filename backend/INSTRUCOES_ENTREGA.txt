@@ -1,0 +1,60 @@
+
+EVENTPRO - INSTRUCOES DE EXECUCAO
+
+1. REQUISITOS
+- Node.js instalado
+- MySQL instalado e em execução
+- Banco de dados MySQL configurado
+
+2. CONFIGURACAO DO BANCO
+- Acessar a pasta backend.
+- Configurar o arquivo .env com os dados locais do MySQL.
+- DB_HOST=localhost
+- DB_USER=seu_usuario_mysql
+- DB_PASSWORD=sua_senha_mysql
+- DB_NAME=eventpro
+- DB_PORT=3306
+- PORT=3000
+- JWT_SECRET=definir_uma_chave_secreta
+
+3. INSTALACAO E BANCO DE DADOS
+No terminal, acessar a pasta backend e executar:
+
+npm install
+npm run db:setup
+
+4. EXECUCAO DO BACKEND
+Na pasta backend, executar:
+
+npm start
+
+Servidor:
+http://localhost:3000
+
+5. EXECUCAO DO FRONTEND
+Abrir outro terminal e acessar a pasta frontend:
+
+npm install
+npm run dev
+
+Acessar o endereço informado pelo Vite,
+normalmente http://localhost:5173
+
+6. CREDENCIAIS DE TESTE
+
+Administrador:
+E-mail: admin@eventpro.com
+Senha: 123456
+
+Atendimento:
+E-mail: atendimento@eventpro.com
+Senha: 123456
+
+Logística:
+E-mail: logistica@eventpro.com
+Senha: 123456
+
+7. OBSERVACOES
+- Não incluir node_modules no arquivo ZIP.
+- Não compartilhar o arquivo .env com senhas reais.
+- O banco de dados deve ser configurado antes da execução.

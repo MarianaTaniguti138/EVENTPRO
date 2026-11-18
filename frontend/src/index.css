@@ -109,3 +109,14 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+
+/* Títulos das páginas de gerenciamento */
+
+.funcionarios-container h1,
+.fornecedores-container h1,
+.categorias-container h1 {
+  color: #173c60;
+  font-weight: 700;
+}
+

@@ -1,16 +1,49 @@
-# React + Vite
+EVENTPRO — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+1. Descrição
 
-Currently, two official plugins are available:
+Aplicação frontend do sistema EVENTPRO, desenvolvida com React e Vite.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+2. Requisitos
 
-## React Compiler
+* Node.js instalado.
+* Backend do EVENTPRO em execução.
+* Banco de dados MySQL configurado e ativo.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+3. Instalação
 
-## Expanding the ESLint configuration
+No terminal, entre na pasta do frontend:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+cd frontend
+
+Instale as dependências:
+
+npm install
+
+4. Execução
+
+Inicie a aplicação:
+
+npm run dev
+
+Acesse no navegador o endereço informado pelo Vite, normalmente:
+
+http://localhost:5173
+
+5. Acesso ao sistema
+
+O login é realizado por meio da API do backend.
+
+Credenciais de teste
+
+Perfil	E-mail	Senha
+Administrador	admin@eventpro.com	123456
+Atendimento	atendimento@eventpro.com	123456
+Logística	logistica@eventpro.com	123456
+
+6. Observações
+
+* O backend deve estar em execução na porta 3000.
+* O banco de dados MySQL deve estar ativo.
+* As dependências são instaladas com npm install.
+* Não é necessário enviar a pasta node_modules na entrega.

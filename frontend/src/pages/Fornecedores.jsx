@@ -1,5 +1,7 @@
+
 import { useEffect, useState } from 'react';
 import './Cadastros.css';
+import './Fornecedores.css';
 
 const API = 'http://localhost:3000/api/fornecedores';
 
@@ -14,12 +16,45 @@ function Fornecedores() {
   const [carregando, setCarregando] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
 
+  // Carregar fornecedores
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregarFornecedores() {
+      try {
+        const resposta = await fetch(API);
+
+        if (!resposta.ok) {
+          throw new Error('Não foi possível carregar os fornecedores.');
+        }
+
+        const dados = await resposta.json();
+
+        if (ativo) {
+          setFornecedores(Array.isArray(dados) ? dados : []);
+          setErro('');
+        }
+      } catch (error) {
+        if (ativo) {
+          setErro(error.message);
+        }
+      }
+    }
+
+    carregarFornecedores();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  // Atualizar lista
   async function atualizarLista() {
     try {
       const resposta = await fetch(API);
 
       if (!resposta.ok) {
-        throw new Error('Não foi possível carregar os fornecedores.');
+        throw new Error('Não foi possível atualizar os fornecedores.');
       }
 
       const dados = await resposta.json();
@@ -30,34 +65,7 @@ function Fornecedores() {
     }
   }
 
-  useEffect(() => {
-    let ativo = true;
-
-    fetch(API)
-      .then((resposta) => {
-        if (!resposta.ok) {
-          throw new Error('Não foi possível carregar os fornecedores.');
-        }
-
-        return resposta.json();
-      })
-      .then((dados) => {
-        if (ativo) {
-          setFornecedores(Array.isArray(dados) ? dados : []);
-          setErro('');
-        }
-      })
-      .catch((error) => {
-        if (ativo) {
-          setErro(error.message);
-        }
-      });
-
-    return () => {
-      ativo = false;
-    };
-  }, []);
-
+  // Limpar formulário
   function limparFormulario() {
     setNome('');
     setCnpj('');
@@ -66,30 +74,52 @@ function Fornecedores() {
     setEditandoId(null);
   }
 
+  // Cadastrar ou editar fornecedor
   async function salvarFornecedor(event) {
     event.preventDefault();
+
     setMensagem('');
     setErro('');
     setCarregando(true);
 
     try {
       const editando = editandoId !== null;
-      const resposta = await fetch(editando ? `${API}/${editandoId}` : API, {
-        method: editando ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome, cnpj, telefone, email })
-      });
+
+      const resposta = await fetch(
+        editando ? `${API}/${editandoId}` : API,
+        {
+          method: editando ? 'PUT' : 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            nome: nome.trim(),
+            cnpj: cnpj.trim(),
+            telefone: telefone.trim(),
+            email: email.trim()
+          })
+        }
+      );
+
       const dados = await resposta.json();
 
       if (!resposta.ok) {
-        throw new Error(dados.mensagem || 'Não foi possível salvar o fornecedor.');
+        throw new Error(
+          dados.mensagem ||
+          dados.message ||
+          'Não foi possível salvar o fornecedor.'
+        );
       }
 
-      setMensagem(editando
-        ? 'Fornecedor atualizado com sucesso!'
-        : 'Fornecedor cadastrado com sucesso!');
+      setMensagem(
+        editando
+          ? 'Fornecedor atualizado com sucesso!'
+          : 'Fornecedor cadastrado com sucesso!'
+      );
+
       limparFormulario();
       await atualizarLista();
+
     } catch (error) {
       setErro(error.message);
     } finally {
@@ -97,6 +127,7 @@ function Fornecedores() {
     }
   }
 
+  // Carregar fornecedor para edição
   function editarFornecedor(fornecedor) {
     setEditandoId(fornecedor.id_fornecedor);
     setNome(fornecedor.nome);
@@ -105,19 +136,36 @@ function Fornecedores() {
     setEmail(fornecedor.email || '');
     setMensagem('');
     setErro('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
   }
 
   return (
-    <main className="cadastros-container">
+    <main className="fornecedores-container">
+
       <h1>Gerenciar fornecedores</h1>
 
-      <section className="cadastros-formulario">
-        <h2>{editandoId !== null ? 'Editar fornecedor' : 'Cadastrar fornecedor'}</h2>
+      <p>
+        Cadastre e gerencie os fornecedores da EVENTPRO.
+      </p>
+
+      <section className="fornecedores-formulario">
+
+        <h2>
+          {editandoId !== null
+            ? 'Editar fornecedor'
+            : 'Cadastrar fornecedor'}
+        </h2>
+
         <form onSubmit={salvarFornecedor}>
+
           <label htmlFor="nomeFornecedor">Nome</label>
           <input
             id="nomeFornecedor"
+            type="text"
             value={nome}
             onChange={(event) => setNome(event.target.value)}
             required
@@ -126,6 +174,7 @@ function Fornecedores() {
           <label htmlFor="cnpjFornecedor">CNPJ</label>
           <input
             id="cnpjFornecedor"
+            type="text"
             value={cnpj}
             onChange={(event) => setCnpj(event.target.value)}
             inputMode="numeric"
@@ -149,28 +198,54 @@ function Fornecedores() {
           />
 
           <button type="submit" disabled={carregando}>
-            {carregando ? 'Salvando...' : editandoId !== null ? 'Salvar alterações' : 'Cadastrar fornecedor'}
+            {carregando
+              ? 'Salvando...'
+              : editandoId !== null
+                ? 'Salvar alterações'
+                : 'Cadastrar fornecedor'}
           </button>
+
           {editandoId !== null && (
-            <button type="button" onClick={limparFormulario} disabled={carregando}>
+            <button
+              type="button"
+              onClick={limparFormulario}
+              disabled={carregando}
+            >
               Cancelar edição
             </button>
           )}
+
         </form>
 
-        {mensagem && <p className="sucesso">{mensagem}</p>}
-        {erro && <p className="erro">{erro}</p>}
+        {mensagem && (
+          <p className="sucesso">{mensagem}</p>
+        )}
+
+        {erro && (
+          <p className="erro">{erro}</p>
+        )}
+
       </section>
 
-      <section className="cadastros-lista">
+      <section className="fornecedores-lista">
+
         <h2>Fornecedores cadastrados</h2>
+
         {fornecedores.length === 0 ? (
           <p>Nenhum fornecedor encontrado.</p>
         ) : (
+
           <table>
             <thead>
-              <tr><th>Nome</th><th>CNPJ</th><th>Telefone</th><th>E-mail</th><th>Ações</th></tr>
+              <tr>
+                <th>Nome</th>
+                <th>CNPJ</th>
+                <th>Telefone</th>
+                <th>E-mail</th>
+                <th>Ações</th>
+              </tr>
             </thead>
+
             <tbody>
               {fornecedores.map((fornecedor) => (
                 <tr key={fornecedor.id_fornecedor}>
@@ -179,7 +254,10 @@ function Fornecedores() {
                   <td>{fornecedor.telefone || '-'}</td>
                   <td>{fornecedor.email || '-'}</td>
                   <td>
-                    <button type="button" onClick={() => editarFornecedor(fornecedor)}>
+                    <button
+                      type="button"
+                      onClick={() => editarFornecedor(fornecedor)}
+                    >
                       Editar
                     </button>
                   </td>
@@ -187,8 +265,11 @@ function Fornecedores() {
               ))}
             </tbody>
           </table>
+
         )}
+
       </section>
+
     </main>
   );
 }

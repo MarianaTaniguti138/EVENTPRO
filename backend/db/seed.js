@@ -1,74 +1,104 @@
+
 require('dotenv').config();
+
 const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
 
-// Seed idempotente: pode ser executado várias vezes sem duplicar registros
 async function seed() {
-  const senhaHash = await bcrypt.hash('123456', 10);
+  const conexao = await pool.getConnection();
 
-  const usuarios = [
-    ['Administrador', 'admin@eventpro.com', 'Administrador'],
-    ['Atendente', 'atendimento@eventpro.com', 'Atendimento'],
-    ['Logística', 'logistica@eventpro.com', 'Logística']
-  ];
+  try {
+    await conexao.beginTransaction();
 
-  for (const [nome, email, nivel] of usuarios) {
-    await pool.query(
-      `INSERT IGNORE INTO usuarios (nome, email, senha_hash, nivel_acesso)
-       VALUES (?, ?, ?, ?)`,
-      [nome, email, senhaHash, nivel]
+    const senhaHash = await bcrypt.hash('123456', 10);
+
+    const usuarios = [
+      ['Administrador', 'admin@eventpro.com', 'Administrador'],
+      ['Atendente', 'atendimento@eventpro.com', 'Atendimento'],
+      ['Logística', 'logistica@eventpro.com', 'Logística']
+    ];
+
+    // Criar ou localizar os funcionários
+    for (const [nome, email, nivel] of usuarios) {
+      await conexao.query(
+        `INSERT INTO funcionarios (nome, cargo, telefone)
+         SELECT ?, ?, ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM funcionarios
+           WHERE nome = ? AND cargo = ?
+         )`,
+        [nome, nivel, '(18) 99999-0000', nome, nivel]
+      );
+
+      const [funcionarios] = await conexao.query(
+        `SELECT id_funcionario
+         FROM funcionarios
+         WHERE nome = ? AND cargo = ?
+         LIMIT 1`,
+        [nome, nivel]
+      );
+
+      const idFuncionario = funcionarios[0].id_funcionario;
+
+      // Criar usuário ou associar funcionário ao usuário existente
+      await conexao.query(
+        `INSERT INTO usuarios
+         (nome, email, senha_hash, nivel_acesso, id_funcionario)
+         VALUES (?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE
+         id_funcionario = COALESCE(id_funcionario, VALUES(id_funcionario))`,
+        [nome, email, senhaHash, nivel, idFuncionario]
+      );
+    }
+
+    // Categorias
+    const categorias = [
+      ['Som', 'Caixas, mesas e microfones'],
+      ['Iluminação', 'Refletores e efeitos'],
+      ['Mobiliário', 'Mesas, cadeiras e tendas'],
+      ['Decoração', 'Itens decorativos'],
+      ['Equipamentos de áudio', 'Equipamentos de áudio para eventos']
+    ];
+
+    for (const [nome, descricao] of categorias) {
+      await conexao.query(
+        `INSERT IGNORE INTO categorias (nome, descricao)
+         VALUES (?, ?)`,
+        [nome, descricao]
+      );
+    }
+
+    // Fornecedores
+    await conexao.query(
+      `INSERT IGNORE INTO fornecedores
+       (nome, cnpj, telefone, email)
+       VALUES
+       (?, ?, ?, ?),
+       (?, ?, ?, ?)`,
+      [
+        'Som & Cia Distribuidora',
+        '11.111.111/0001-11',
+        '(11) 3000-0001',
+        'contato@somecia.com',
+        'LuzMax Equipamentos',
+        '22.222.222/0001-22',
+        '(11) 3000-0002',
+        'vendas@luzmax.com'
+      ]
     );
+
+    await conexao.commit();
+
+    console.log('Seed concluído com sucesso!');
+    console.log('Usuários de teste: senha 123456');
+
+  } catch (error) {
+    await conexao.rollback();
+    throw error;
+
+  } finally {
+    conexao.release();
   }
-
-  await pool.query(
-    `INSERT IGNORE INTO funcionarios (nome, cargo, telefone, id_usuario)
-     SELECT nome, nivel_acesso, '(18) 99999-0000', id_usuario
-     FROM usuarios`
-  );
-
-  const categorias = [
-    ['Som', 'Caixas, mesas e microfones'],
-    ['Iluminação', 'Refletores e efeitos'],
-    ['Mobiliário', 'Mesas, cadeiras e tendas'],
-    ['Decoração', 'Itens decorativos']
-  ];
-
-  for (const [nome, descricao] of categorias) {
-    await pool.query(
-      'INSERT IGNORE INTO categorias (nome, descricao) VALUES (?, ?)',
-      [nome, descricao]
-    );
-  }
-
-  await pool.query(
-    `INSERT IGNORE INTO fornecedores (nome, cnpj, telefone, email) VALUES
-     ('Som & Cia Distribuidora', '11.111.111/0001-11', '(11) 3000-0001', 'contato@somecia.com'),
-     ('LuzMax Equipamentos', '22.222.222/0001-22', '(11) 3000-0002', 'vendas@luzmax.com')`
-  );
-
-  await pool.query(
-    `INSERT IGNORE INTO clientes (nome, cpf_cnpj, telefone, email, endereco) VALUES
-     ('Maria Silva', '123.456.789-00', '(18) 98888-0001', 'maria@email.com', 'Rua A, 100'),
-     ('Buffet Estrela Ltda', '33.333.333/0001-33', '(18) 3222-0003', 'buffet@estrela.com', 'Av. B, 200')`
-  );
-
-  const equipamentos = [
-    ['SOM-001', 'Caixa de som 500W', 'Som', 80],
-    ['SOM-002', 'Mesa de som 12 canais', 'Som', 120],
-    ['ILU-001', 'Refletor LED PAR 64', 'Iluminação', 40],
-    ['MOB-001', 'Mesa redonda 8 lugares', 'Mobiliário', 30],
-    ['MOB-002', 'Cadeira de plástico', 'Mobiliário', 3]
-  ];
-
-  for (const [codigo, nome, categoria, valor] of equipamentos) {
-    await pool.query(
-      `INSERT IGNORE INTO equipamentos (codigo, nome, id_categoria, valor_diaria)
-       SELECT ?, ?, id_categoria, ? FROM categorias WHERE nome = ?`,
-      [codigo, nome, valor, categoria]
-    );
-  }
-
-  console.log('Seed concluído. Usuários de teste com senha: 123456');
 }
 
 seed()
@@ -76,4 +106,6 @@ seed()
     console.error('Erro no seed:', error.message);
     process.exitCode = 1;
   })
-  .finally(() => pool.end());
+  .finally(async () => {
+    await pool.end();
+  });
