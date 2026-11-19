@@ -1,0 +1,27 @@
+info:
+  name: Atualizar funcionário
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{host}}:{{port}}/api/funcionarios/{{id_funcionario}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Funcionário atualizado",
+        "cargo": "Operações",
+        "telefone": "11999990002"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

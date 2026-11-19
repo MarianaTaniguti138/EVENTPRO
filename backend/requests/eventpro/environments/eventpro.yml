@@ -1,0 +1,20 @@
+name: eventpro
+variables:
+  - name: host
+    value: http://localhost
+  - name: port
+    value: "3000"
+  - name: token
+    value: REPLACE_WITH_YOUR_TOKEN
+  - name: email
+    value: admin@eventpro.com
+  - name: senha
+    value: "123456"
+  - name: id_usuario
+    value: "1"
+  - name: id_funcionario
+    value: "7"
+  - name: id_fornecedor
+    value: "1"
+  - name: id_categoria
+    value: "1"

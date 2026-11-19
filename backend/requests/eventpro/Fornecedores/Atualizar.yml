@@ -1,0 +1,28 @@
+info:
+  name: Atualizar fornecedor
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{host}}:{{port}}/api/fornecedores/{{id_fornecedor}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Fornecedor atualizado",
+        "cnpj": "12345678000199",
+        "telefone": "1130000001",
+        "email": "fornecedor.atualizado@example.com"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

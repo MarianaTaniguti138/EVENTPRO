@@ -1,0 +1,19 @@
+info:
+  name: Desativar usuário
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{host}}:{{port}}/api/usuarios/{{id_usuario}}/desativar"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

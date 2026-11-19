@@ -1,0 +1,26 @@
+info:
+  name: Atualizar categoria
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{host}}:{{port}}/api/categorias/{{id_categoria}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Categoria atualizada",
+        "descricao": "Categoria para validar a atualização"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

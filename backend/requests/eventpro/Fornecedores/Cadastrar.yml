@@ -1,0 +1,28 @@
+info:
+  name: Cadastrar fornecedor
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{host}}:{{port}}/api/fornecedores"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Fornecedor de teste",
+        "cnpj": "12345678000199",
+        "telefone": "1130000000",
+        "email": "fornecedor.teste@example.com"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
