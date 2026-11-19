@@ -1,0 +1,27 @@
+info:
+  name: Cadastrar equipamento
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{host}}:{{port}}/api/equipamentos"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Equipamento de teste",
+        "situacao": "Disponível",
+        "id_categoria": {{id_categoria}}
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

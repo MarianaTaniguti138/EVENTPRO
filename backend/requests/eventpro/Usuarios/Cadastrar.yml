@@ -1,0 +1,28 @@
+info:
+  name: Cadastrar usuário
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{host}}:{{port}}/api/usuarios"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Usuário de teste",
+        "email": "usuario.teste@example.com",
+        "senha": "SenhaTeste123!",
+        "nivel_acesso": "cliente"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,25 @@
+info:
+  name: Associar funcionário
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{host}}:{{port}}/api/usuarios/{{id_usuario}}/funcionario"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "id_funcionario": {{id_funcionario}}
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -13,24 +13,14 @@ async function seed() {
     const senhaHash = await bcrypt.hash('123456', 10);
 
     const usuarios = [
-      ['Administrador', 'admin@eventpro.com', 'Administrador'],
-      ['Atendente', 'atendimento@eventpro.com', 'Atendimento'],
-      ['Logística', 'logistica@eventpro.com', 'Logística']
+      ['Administrador', 'admin@eventpro.com', 'Administrador', '(18) 99999-0001'],
+      ['Atendente', 'atendimento@eventpro.com', 'Atendimento', '(18) 99999-0002'],
+      ['Logística', 'logistica@eventpro.com', 'Logística', '(18) 99999-0003']
     ];
 
     // Criar ou localizar os funcionários
-    for (const [nome, email, nivel] of usuarios) {
-      await conexao.query(
-        `INSERT INTO funcionarios (nome, cargo, telefone)
-         SELECT ?, ?, ?
-         WHERE NOT EXISTS (
-           SELECT 1 FROM funcionarios
-           WHERE nome = ? AND cargo = ?
-         )`,
-        [nome, nivel, '(18) 99999-0000', nome, nivel]
-      );
-
-      const [funcionarios] = await conexao.query(
+    for (const [nome, email, nivel, telefone] of usuarios) {
+      const [funcionariosExistentes] = await conexao.query(
         `SELECT id_funcionario
          FROM funcionarios
          WHERE nome = ? AND cargo = ?
@@ -38,7 +28,18 @@ async function seed() {
         [nome, nivel]
       );
 
-      const idFuncionario = funcionarios[0].id_funcionario;
+      let idFuncionario;
+
+      if (funcionariosExistentes.length > 0) {
+        idFuncionario = funcionariosExistentes[0].id_funcionario;
+      } else {
+        const [resultadoFuncionario] = await conexao.query(
+          `INSERT INTO funcionarios (nome, cargo, telefone)
+           VALUES (?, ?, ?)`,
+          [nome, nivel, telefone]
+        );
+        idFuncionario = resultadoFuncionario.insertId;
+      }
 
       // Criar usuário ou associar funcionário ao usuário existente
       await conexao.query(
@@ -46,6 +47,9 @@ async function seed() {
          (nome, email, senha_hash, nivel_acesso, id_funcionario)
          VALUES (?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE
+         nome = VALUES(nome),
+         senha_hash = VALUES(senha_hash),
+         nivel_acesso = VALUES(nivel_acesso),
          id_funcionario = COALESCE(id_funcionario, VALUES(id_funcionario))`,
         [nome, email, senhaHash, nivel, idFuncionario]
       );
@@ -74,6 +78,7 @@ async function seed() {
        (nome, cnpj, telefone, email)
        VALUES
        (?, ?, ?, ?),
+       (?, ?, ?, ?),
        (?, ?, ?, ?)`,
       [
         'Som & Cia Distribuidora',
@@ -83,9 +88,74 @@ async function seed() {
         'LuzMax Equipamentos',
         '22.222.222/0001-22',
         '(11) 3000-0002',
-        'vendas@luzmax.com'
+        'vendas@luzmax.com',
+        'Decorações Primavera',
+        '33.333.333/0001-33',
+        '(18) 3000-0003',
+        'comercial@decorprimavera.com'
       ]
     );
+
+    // Clientes
+    await conexao.query(
+      `INSERT IGNORE INTO clientes
+       (nome, cpf_cnpj, telefone, email, endereco)
+       VALUES
+       (?, ?, ?, ?, ?),
+       (?, ?, ?, ?, ?),
+       (?, ?, ?, ?, ?)`,
+      [
+        'Ana Souza',
+        '12345678901',
+        '(18) 98888-0001',
+        'ana.souza@email.com',
+        'Rua das Flores, 100 - Presidente Prudente/SP',
+        'Carlos Mendes',
+        '98765432100',
+        '(18) 98888-0002',
+        'carlos.mendes@email.com',
+        'Av. Brasil, 250 - Presidente Prudente/SP',
+        'Festa & Eventos Ltda',
+        '44556677000188',
+        '(18) 98888-0003',
+        'contato@festaeventos.com',
+        'Rua do Comércio, 45 - Presidente Prudente/SP'
+      ]
+    );
+
+    // Equipamentos
+    const equipamentos = [
+      ['Caixa de Som 500W', 'Disponível', 'Som'],
+      ['Microfone Sem Fio', 'Disponível', 'Som'],
+      ['Mesa de Som 12 Canais', 'Em Manutenção', 'Som'],
+      ['Kit de Refletores LED', 'Disponível', 'Iluminação'],
+      ['Moving Head RGB', 'Locado', 'Iluminação'],
+      ['Mesa Dobrável', 'Disponível', 'Mobiliário'],
+      ['Cadeira Plástica', 'Disponível', 'Mobiliário'],
+      ['Tenda 5x5m', 'Disponível', 'Mobiliário'],
+      ['Painel Decorativo', 'Disponível', 'Decoração'],
+      ['Projetor Full HD', 'Disponível', 'Equipamentos de áudio']
+    ];
+
+    for (const [nome, situacao, categoria] of equipamentos) {
+      const [categoriasEncontradas] = await conexao.query(
+        `SELECT id_categoria
+         FROM categorias
+         WHERE nome = ?
+         LIMIT 1`,
+        [categoria]
+      );
+
+      if (categoriasEncontradas.length === 0) {
+        continue;
+      }
+
+      await conexao.query(
+        `INSERT IGNORE INTO equipamentos (nome, situacao, id_categoria)
+         VALUES (?, ?, ?)`,
+        [nome, situacao, categoriasEncontradas[0].id_categoria]
+      );
+    }
 
     await conexao.commit();
 

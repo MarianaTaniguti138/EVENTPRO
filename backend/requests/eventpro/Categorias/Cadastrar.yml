@@ -1,0 +1,26 @@
+info:
+  name: Cadastrar categoria
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{host}}:{{port}}/api/categorias"
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "nome": "Categoria de teste",
+        "descricao": "Categoria para validar a rota"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
