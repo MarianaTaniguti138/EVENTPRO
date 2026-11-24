@@ -72,8 +72,36 @@ const atualizarCategoria = async (req, res) => {
   }
 };
 
+const excluirCategoria = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({ mensagem: 'O identificador da categoria é inválido.' });
+    }
+
+    const resultado = await categoriaService.excluirCategoria(id);
+
+    if (resultado === 0) {
+      return res.status(404).json({ mensagem: 'Categoria não encontrada.' });
+    }
+
+    return res.json({ mensagem: 'Categoria excluída com sucesso!' });
+  } catch (error) {
+    if (error.code === 'ER_ROW_IS_REFERENCED_2' || error.code === 'ER_ROW_IS_REFERENCED') {
+      return res.status(409).json({
+        mensagem: 'Não é possível excluir uma categoria que possui equipamentos vinculados.'
+      });
+    }
+
+    console.error('Erro ao excluir categoria:', error);
+    return res.status(500).json({ mensagem: 'Erro ao excluir categoria.' });
+  }
+};
+
 module.exports = {
   listarCategorias,
   cadastrarCategoria,
-  atualizarCategoria
+  atualizarCategoria,
+  excluirCategoria
 };

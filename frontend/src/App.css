@@ -96,7 +96,8 @@ textarea {
   box-shadow: 0 2px 6px #152b4410;
 }
 
-.app-menu button {
+.app-menu a {
+  display: inline-block;
   padding: 11px 19px;
   border: none;
   border-radius: 7px;
@@ -104,16 +105,17 @@ textarea {
   color: #42546a;
   font-size: 14px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
 
-.app-menu button:hover {
+.app-menu a:hover {
   background: #edf4fb;
   color: #1769aa;
 }
 
-.app-menu button.ativo {
+.app-menu a.ativo {
   background: #1769aa;
   color: #ffffff;
 }

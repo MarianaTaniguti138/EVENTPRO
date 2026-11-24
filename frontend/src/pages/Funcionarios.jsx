@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from 'react';
+import AcaoTabela from '../components/AcaoTabela';
+import DetalhesRegistro from '../components/DetalhesRegistro';
 import './Funcionarios.css';
 
 const API = 'http://localhost:3000/api/funcionarios';
@@ -13,6 +15,7 @@ function Funcionarios() {
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
+  const [funcionarioVisualizado, setFuncionarioVisualizado] = useState(null);
 
   // Carregar funcionários ao abrir a página
   useEffect(() => {
@@ -137,6 +140,28 @@ function Funcionarios() {
     });
   }
 
+  async function excluirFuncionario(funcionario) {
+    if (!window.confirm(`Deseja excluir o funcionário "${funcionario.nome}"?`)) return;
+
+    try {
+      const resposta = await fetch(`${API}/${funcionario.id_funcionario}`, {
+        method: 'DELETE'
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok) {
+        throw new Error(dados.mensagem || 'Não foi possível excluir o funcionário.');
+      }
+
+      setFuncionarios((atuais) => atuais.filter(
+        (item) => item.id_funcionario !== funcionario.id_funcionario
+      ));
+      setMensagem(dados.mensagem || 'Funcionário excluído com sucesso!');
+      if (editandoId === funcionario.id_funcionario) limparFormulario();
+    } catch (error) {
+      setErro(error.message);
+    }
+  }
+
   return (
     <main className="funcionarios-container">
 
@@ -239,12 +264,11 @@ function Funcionarios() {
                   <td>{funcionario.cargo}</td>
                   <td>{funcionario.telefone || '-'}</td>
                   <td>
-                    <button
-                      type="button"
-                      onClick={() => editarFuncionario(funcionario)}
-                    >
-                      Editar
-                    </button>
+                    <div className="acoes-tabela">
+                      <AcaoTabela tipo="visualizar" aoClicar={() => setFuncionarioVisualizado(funcionario)} />
+                      <AcaoTabela tipo="editar" aoClicar={() => editarFuncionario(funcionario)} />
+                      <AcaoTabela tipo="excluir" aoClicar={() => excluirFuncionario(funcionario)} />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -254,6 +278,20 @@ function Funcionarios() {
         )}
 
       </section>
+
+      {funcionarioVisualizado && (
+        <DetalhesRegistro
+          titulo="Detalhes do funcionário"
+          aoFechar={() => setFuncionarioVisualizado(null)}
+          campos={[
+            ['Código', funcionarioVisualizado.id_funcionario],
+            ['Nome', funcionarioVisualizado.nome],
+            ['Cargo', funcionarioVisualizado.cargo],
+            ['Telefone', funcionarioVisualizado.telefone],
+            ['Usuário associado', funcionarioVisualizado.id_usuario ? 'Sim' : 'Não']
+          ]}
+        />
+      )}
 
     </main>
   );

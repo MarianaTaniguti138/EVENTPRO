@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from 'react';
+import AcaoTabela from '../components/AcaoTabela';
+import DetalhesRegistro from '../components/DetalhesRegistro';
 import './Cadastros.css';
 import './Fornecedores.css';
 
@@ -15,6 +17,7 @@ function Fornecedores() {
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
+  const [fornecedorVisualizado, setFornecedorVisualizado] = useState(null);
 
   // Carregar fornecedores
   useEffect(() => {
@@ -143,6 +146,28 @@ function Fornecedores() {
     });
   }
 
+  async function excluirFornecedor(fornecedor) {
+    if (!window.confirm(`Deseja excluir o fornecedor "${fornecedor.nome}"?`)) return;
+
+    try {
+      const resposta = await fetch(`${API}/${fornecedor.id_fornecedor}`, {
+        method: 'DELETE'
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok) {
+        throw new Error(dados.mensagem || 'Não foi possível excluir o fornecedor.');
+      }
+
+      setFornecedores((atuais) => atuais.filter(
+        (item) => item.id_fornecedor !== fornecedor.id_fornecedor
+      ));
+      setMensagem(dados.mensagem || 'Fornecedor excluído com sucesso!');
+      if (editandoId === fornecedor.id_fornecedor) limparFormulario();
+    } catch (error) {
+      setErro(error.message);
+    }
+  }
+
   return (
     <main className="fornecedores-container">
 
@@ -254,12 +279,11 @@ function Fornecedores() {
                   <td>{fornecedor.telefone || '-'}</td>
                   <td>{fornecedor.email || '-'}</td>
                   <td>
-                    <button
-                      type="button"
-                      onClick={() => editarFornecedor(fornecedor)}
-                    >
-                      Editar
-                    </button>
+                    <div className="acoes-tabela">
+                      <AcaoTabela tipo="visualizar" aoClicar={() => setFornecedorVisualizado(fornecedor)} />
+                      <AcaoTabela tipo="editar" aoClicar={() => editarFornecedor(fornecedor)} />
+                      <AcaoTabela tipo="excluir" aoClicar={() => excluirFornecedor(fornecedor)} />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -269,6 +293,19 @@ function Fornecedores() {
         )}
 
       </section>
+
+      {fornecedorVisualizado && (
+        <DetalhesRegistro
+          titulo="Detalhes do fornecedor"
+          aoFechar={() => setFornecedorVisualizado(null)}
+          campos={[
+            ['Nome', fornecedorVisualizado.nome],
+            ['CNPJ', fornecedorVisualizado.cnpj],
+            ['Telefone', fornecedorVisualizado.telefone],
+            ['E-mail', fornecedorVisualizado.email]
+          ]}
+        />
+      )}
 
     </main>
   );

@@ -100,8 +100,28 @@ const atualizarFornecedor = async (req, res) => {
   }
 };
 
+const excluirFornecedor = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({ mensagem: 'O identificador do fornecedor é inválido.' });
+    }
+
+    const resultado = await fornecedorService.excluirFornecedor(id);
+    if (resultado === 0) {
+      return res.status(404).json({ mensagem: 'Fornecedor não encontrado.' });
+    }
+
+    return res.json({ mensagem: 'Fornecedor excluído com sucesso!' });
+  } catch (error) {
+    console.error('Erro ao excluir fornecedor:', error);
+    return res.status(500).json({ mensagem: 'Erro ao excluir fornecedor.' });
+  }
+};
+
 module.exports = {
   listarFornecedores,
   cadastrarFornecedor,
-  atualizarFornecedor
+  atualizarFornecedor,
+  excluirFornecedor
 };

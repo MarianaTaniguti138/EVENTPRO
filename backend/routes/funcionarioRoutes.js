@@ -12,5 +12,8 @@ router.post('/', funcionarioController.cadastrarFuncionario);
 // Editar funcionário
 router.put('/:id', funcionarioController.atualizarFuncionario);
 
+// Excluir funcionário
+router.delete('/:id', funcionarioController.excluirFuncionario);
+
 module.exports = router;
 console.log('Arquivo funcionarioRoutes.js carregado!');

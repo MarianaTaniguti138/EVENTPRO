@@ -42,8 +42,18 @@ const atualizarFuncionario = async (id, nome, cargo, telefone) => {
   return resultado.affectedRows;
 };
 
+const excluirFuncionario = async (id) => {
+  const [resultado] = await pool.query(
+    'DELETE FROM funcionarios WHERE id_funcionario = ?',
+    [id]
+  );
+
+  return resultado.affectedRows;
+};
+
 module.exports = {
   listarFuncionarios,
   cadastrarFuncionario,
-  atualizarFuncionario
+  atualizarFuncionario,
+  excluirFuncionario
 };

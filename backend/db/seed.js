@@ -55,6 +55,12 @@ async function seed() {
       );
     }
 
+    const [administradores] = await conexao.query(
+      'SELECT id_usuario FROM usuarios WHERE email = ? LIMIT 1',
+      ['admin@eventpro.com']
+    );
+    const idAdministrador = administradores[0].id_usuario;
+
     // Categorias
     const categorias = [
       ['Som', 'Caixas, mesas e microfones'],
@@ -150,11 +156,23 @@ async function seed() {
         continue;
       }
 
-      await conexao.query(
-        `INSERT IGNORE INTO equipamentos (nome, situacao, id_categoria)
-         VALUES (?, ?, ?)`,
-        [nome, situacao, categoriasEncontradas[0].id_categoria]
+      const quantidadeDisponivel = situacao === 'Disponível' ? 1 : 0;
+
+      const [resultadoEquipamento] = await conexao.query(
+        `INSERT IGNORE INTO equipamentos
+         (nome, situacao, quantidade_total, quantidade_disponivel, id_categoria)
+         VALUES (?, ?, 1, ?, ?)`,
+        [nome, situacao, quantidadeDisponivel, categoriasEncontradas[0].id_categoria]
       );
+
+      if (resultadoEquipamento.affectedRows > 0) {
+        await conexao.query(
+          `INSERT INTO movimentacoes_equipamentos
+           (id_equipamento, id_usuario, tipo, quantidade)
+           VALUES (?, ?, 'Entrada', 1)`,
+          [resultadoEquipamento.insertId, idAdministrador]
+        );
+      }
     }
 
     await conexao.commit();

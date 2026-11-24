@@ -83,8 +83,33 @@ const atualizarFuncionario = async (req, res) => {
   }
 };
 
+const excluirFuncionario = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({ mensagem: 'O identificador do funcionário é inválido.' });
+    }
+
+    const resultado = await funcionarioService.excluirFuncionario(id);
+    if (resultado === 0) {
+      return res.status(404).json({ mensagem: 'Funcionário não encontrado.' });
+    }
+
+    return res.json({ mensagem: 'Funcionário excluído com sucesso!' });
+  } catch (error) {
+    if (error.code === 'ER_ROW_IS_REFERENCED_2' || error.code === 'ER_ROW_IS_REFERENCED') {
+      return res.status(409).json({
+        mensagem: 'Desassocie o usuário vinculado antes de excluir este funcionário.'
+      });
+    }
+    console.error('Erro ao excluir funcionário:', error);
+    return res.status(500).json({ mensagem: 'Erro ao excluir funcionário.' });
+  }
+};
+
 module.exports = {
   listarFuncionarios,
   cadastrarFuncionario,
-  atualizarFuncionario
+  atualizarFuncionario,
+  excluirFuncionario
 };

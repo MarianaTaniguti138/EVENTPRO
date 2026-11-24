@@ -1,40 +1,82 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import AcaoTabela from '../components/AcaoTabela';
+import DetalhesRegistro from '../components/DetalhesRegistro';
 import './Cadastros.css';
 import './Categorias.css';
 
 const API = 'http://localhost:3000/api/categorias';
 
-function Categorias() {
+function Categorias({ aoExpirarSessao }) {
   const [categorias, setCategorias] = useState([]);
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
+  const [carregandoLista, setCarregandoLista] = useState(true);
   const [editandoId, setEditandoId] = useState(null);
+  const [categoriaVisualizada, setCategoriaVisualizada] = useState(null);
 
-  // Carregar categorias
+  const requisitar = useCallback(async (url, opcoes = {}) => {
+    const token = localStorage.getItem('token');
+    const resposta = await fetch(url, {
+      ...opcoes,
+      headers: {
+        ...opcoes.headers,
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    const dados = await resposta.json();
+
+    if (resposta.status === 401) {
+      aoExpirarSessao();
+    }
+
+    if (!resposta.ok) {
+      throw new Error(
+        dados.mensagem ||
+        dados.message ||
+        'Não foi possível concluir a operação com as categorias.'
+      );
+    }
+
+    return dados;
+  }, [aoExpirarSessao]);
+
+  async function atualizarLista() {
+    const dados = await requisitar(API);
+
+    if (!Array.isArray(dados)) {
+      throw new Error('A resposta do servidor para as categorias é inválida.');
+    }
+
+    setCategorias(dados);
+  }
+
   useEffect(() => {
     let ativo = true;
 
     async function carregarCategorias() {
       try {
-        const resposta = await fetch(API);
+        const dados = await requisitar(API);
 
-        if (!resposta.ok) {
-          throw new Error('Não foi possível carregar as categorias.');
+        if (!Array.isArray(dados)) {
+          throw new Error('A resposta do servidor para as categorias é inválida.');
         }
 
-        const dados = await resposta.json();
-
         if (ativo) {
-          setCategorias(Array.isArray(dados) ? dados : []);
+          setCategorias(dados);
           setErro('');
         }
       } catch (error) {
         if (ativo) {
           setErro(error.message);
+        }
+      } finally {
+        if (ativo) {
+          setCarregandoLista(false);
         }
       }
     }
@@ -44,25 +86,7 @@ function Categorias() {
     return () => {
       ativo = false;
     };
-  }, []);
-
-  // Atualizar lista
-  async function atualizarLista() {
-    try {
-      const resposta = await fetch(API);
-
-      if (!resposta.ok) {
-        throw new Error('Não foi possível atualizar as categorias.');
-      }
-
-      const dados = await resposta.json();
-
-      setCategorias(Array.isArray(dados) ? dados : []);
-      setErro('');
-    } catch (error) {
-      setErro(error.message);
-    }
-  }
+  }, [requisitar]);
 
   // Limpar formulário
   function limparFormulario() {
@@ -82,7 +106,7 @@ function Categorias() {
     try {
       const editando = editandoId !== null;
 
-      const resposta = await fetch(
+      await requisitar(
         editando ? `${API}/${editandoId}` : API,
         {
           method: editando ? 'PUT' : 'POST',
@@ -96,15 +120,7 @@ function Categorias() {
         }
       );
 
-      const dados = await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(
-          dados.mensagem ||
-          dados.message ||
-          'Não foi possível salvar a categoria.'
-        );
-      }
+      await atualizarLista();
 
       setMensagem(
         editando
@@ -113,8 +129,6 @@ function Categorias() {
       );
 
       limparFormulario();
-
-      await atualizarLista();
 
     } catch (error) {
       setErro(error.message);
@@ -135,6 +149,29 @@ function Categorias() {
       top: 0,
       behavior: 'smooth'
     });
+  }
+
+  async function excluirCategoria(categoria) {
+    if (!window.confirm(`Deseja excluir a categoria "${categoria.nome}"?`)) {
+      return;
+    }
+
+    setMensagem('');
+    setErro('');
+
+    try {
+      await requisitar(`${API}/${categoria.id_categoria}`, {
+        method: 'DELETE'
+      });
+      await atualizarLista();
+      setMensagem('Categoria excluída com sucesso!');
+
+      if (editandoId === categoria.id_categoria) {
+        limparFormulario();
+      }
+    } catch (error) {
+      setErro(error.message);
+    }
   }
 
   return (
@@ -215,7 +252,9 @@ function Categorias() {
 
         <h2>Categorias cadastradas</h2>
 
-        {categorias.length === 0 ? (
+        {carregandoLista ? (
+          <p>Carregando categorias...</p>
+        ) : erro && categorias.length === 0 ? null : categorias.length === 0 ? (
           <p>Nenhuma categoria encontrada.</p>
         ) : (
 
@@ -234,12 +273,11 @@ function Categorias() {
                   <td>{categoria.nome}</td>
                   <td>{categoria.descricao || '-'}</td>
                   <td>
-                    <button
-                      type="button"
-                      onClick={() => editarCategoria(categoria)}
-                    >
-                      Editar
-                    </button>
+                    <div className="acoes-tabela">
+                      <AcaoTabela tipo="visualizar" aoClicar={() => setCategoriaVisualizada(categoria)} />
+                      <AcaoTabela tipo="editar" aoClicar={() => editarCategoria(categoria)} />
+                      <AcaoTabela tipo="excluir" aoClicar={() => excluirCategoria(categoria)} />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -249,6 +287,18 @@ function Categorias() {
         )}
 
       </section>
+
+      {categoriaVisualizada && (
+        <DetalhesRegistro
+          titulo="Detalhes da categoria"
+          aoFechar={() => setCategoriaVisualizada(null)}
+          campos={[
+            ['Código', categoriaVisualizada.id_categoria],
+            ['Nome', categoriaVisualizada.nome],
+            ['Descrição', categoriaVisualizada.descricao]
+          ]}
+        />
+      )}
 
     </main>
   );

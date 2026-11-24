@@ -7,7 +7,9 @@ const listarClientes = async () => {
       id_cliente,
       nome,
       cpf_cnpj,
-      telefone
+      telefone,
+      email,
+      endereco
     FROM clientes
     ORDER BY nome
   `);
@@ -15,12 +17,32 @@ const listarClientes = async () => {
   return clientes;
 };
 
-// Cadastrar cliente
-const cadastrarCliente = async (nome, cpf_cnpj, telefone) => {
+const atualizarCliente = async (id, nome, cpfCnpj, telefone, email, endereco) => {
   const [resultado] = await pool.query(
-    `INSERT INTO clientes (nome, cpf_cnpj, telefone)
-     VALUES (?, ?, ?)`,
-    [nome, cpf_cnpj, telefone || null]
+    `UPDATE clientes
+     SET nome = ?, cpf_cnpj = ?, telefone = ?, email = ?, endereco = ?
+     WHERE id_cliente = ?`,
+    [nome, cpfCnpj, telefone, email, endereco, id]
+  );
+
+  return resultado.affectedRows;
+};
+
+const excluirCliente = async (id) => {
+  const [resultado] = await pool.query(
+    'DELETE FROM clientes WHERE id_cliente = ?',
+    [id]
+  );
+
+  return resultado.affectedRows;
+};
+
+// Cadastrar cliente
+const cadastrarCliente = async (nome, cpf_cnpj, telefone, email, endereco) => {
+  const [resultado] = await pool.query(
+    `INSERT INTO clientes (nome, cpf_cnpj, telefone, email, endereco)
+     VALUES (?, ?, ?, ?, ?)`,
+    [nome, cpf_cnpj, telefone || null, email || null, endereco || null]
   );
 
   return resultado.insertId;
@@ -28,5 +50,7 @@ const cadastrarCliente = async (nome, cpf_cnpj, telefone) => {
 
 module.exports = {
   listarClientes,
-  cadastrarCliente
+  cadastrarCliente,
+  atualizarCliente,
+  excluirCliente
 };

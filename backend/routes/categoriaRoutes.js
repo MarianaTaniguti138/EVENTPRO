@@ -29,4 +29,11 @@ router.put(
   categoriaController.atualizarCategoria
 );
 
+// Excluir categorias: somente Administrador
+router.delete(
+  '/:id',
+  verificarPermissao('Administrador'),
+  categoriaController.excluirCategoria
+);
+
 module.exports = router;

@@ -9,4 +9,10 @@ router.get('/', clienteController.listarClientes);
 // Cadastrar cliente
 router.post('/', clienteController.cadastrarCliente);
 
+// Atualizar cliente
+router.put('/:id', clienteController.atualizarCliente);
+
+// Excluir cliente
+router.delete('/:id', clienteController.excluirCliente);
+
 module.exports = router;

@@ -36,6 +36,58 @@ async function migrate() {
     await connection.query(`USE \`${dbName}\``);
     await connection.query(sql);
 
+    const [colunasQuantidade] = await connection.query(
+      `SELECT COUNT(*) AS quantidade
+       FROM information_schema.columns
+       WHERE table_schema = DATABASE()
+         AND table_name = 'equipamentos'
+         AND column_name = 'quantidade_total'`
+    );
+
+    if (colunasQuantidade[0].quantidade === 0) {
+      await connection.query(
+        `ALTER TABLE equipamentos
+         ADD COLUMN quantidade_total INT UNSIGNED NOT NULL DEFAULT 1`
+      );
+    }
+
+    const [colunasDisponibilidade] = await connection.query(
+      `SELECT COUNT(*) AS quantidade
+       FROM information_schema.columns
+       WHERE table_schema = DATABASE()
+         AND table_name = 'equipamentos'
+         AND column_name = 'quantidade_disponivel'`
+    );
+
+    if (colunasDisponibilidade[0].quantidade === 0) {
+      await connection.query(
+        `ALTER TABLE equipamentos
+         ADD COLUMN quantidade_disponivel INT UNSIGNED NOT NULL DEFAULT 0`
+      );
+      await connection.query(
+        `UPDATE equipamentos
+         SET quantidade_disponivel = CASE
+           WHEN situacao = 'Disponível' THEN quantidade_total
+           ELSE 0
+         END`
+      );
+    }
+
+    const [colunaAtivo] = await connection.query(
+      `SELECT COUNT(*) AS quantidade
+       FROM information_schema.columns
+       WHERE table_schema = DATABASE()
+         AND table_name = 'equipamentos'
+         AND column_name = 'ativo'`
+    );
+
+    if (colunaAtivo[0].quantidade === 0) {
+      await connection.query(
+        `ALTER TABLE equipamentos
+         ADD COLUMN ativo TINYINT(1) NOT NULL DEFAULT 1`
+      );
+    }
+
     console.log(`Migration concluída no banco "${dbName}".`);
   } finally {
     await connection.end();

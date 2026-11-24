@@ -31,8 +31,19 @@ const atualizarCategoria = async (id, nome, descricao) => {
   return resultado.affectedRows;
 };
 
+const excluirCategoria = async (id) => {
+  const [resultado] = await pool.query(
+    `DELETE FROM categorias
+     WHERE id_categoria = ?`,
+    [id]
+  );
+
+  return resultado.affectedRows;
+};
+
 module.exports = {
   listarCategorias,
   cadastrarCategoria,
-  atualizarCategoria
+  atualizarCategoria,
+  excluirCategoria
 };

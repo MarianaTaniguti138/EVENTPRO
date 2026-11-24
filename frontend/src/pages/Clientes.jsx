@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
+import AcaoTabela from '../components/AcaoTabela';
+import DetalhesRegistro from '../components/DetalhesRegistro';
 import './Clientes.css';
 
 function Clientes() {
   const [clientes, setClientes] = useState([]);
+  const [editandoId, setEditandoId] = useState(null);
+  const [clienteVisualizado, setClienteVisualizado] = useState(null);
   const [nome, setNome] = useState('');
   const [cpfCnpj, setCpfCnpj] = useState('');
   const [telefone, setTelefone] = useState('');
+  const [email, setEmail] = useState('');
+  const [endereco, setEndereco] = useState('');
   const [mensagem, setMensagem] = useState('');
 
   useEffect(() => {
@@ -27,29 +33,41 @@ function Clientes() {
     setMensagem('');
 
     try {
-      const resposta = await fetch('http://localhost:3000/api/clientes', {
-        method: 'POST',
+      const resposta = await fetch(
+        editandoId === null
+          ? 'http://localhost:3000/api/clientes'
+          : `http://localhost:3000/api/clientes/${editandoId}`,
+        {
+        method: editandoId === null ? 'POST' : 'PUT',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           nome,
           cpf_cnpj: cpfCnpj,
-          telefone
+          telefone,
+          email,
+          endereco
         })
-      });
+        }
+      );
 
       const dados = await resposta.json();
 
       if (!resposta.ok) {
-        setMensagem(dados.mensagem || 'Erro ao cadastrar cliente.');
+        setMensagem(dados.mensagem || 'Erro ao salvar cliente.');
         return;
       }
 
-      setMensagem('Cliente cadastrado com sucesso!');
+      setMensagem(editandoId === null
+        ? 'Cliente cadastrado com sucesso!'
+        : 'Cliente atualizado com sucesso!');
+      setEditandoId(null);
       setNome('');
       setCpfCnpj('');
       setTelefone('');
+      setEmail('');
+      setEndereco('');
 
       const novaResposta = await fetch(
         'http://localhost:3000/api/clientes'
@@ -67,6 +85,43 @@ function Clientes() {
     }
   };
 
+  function editarCliente(cliente) {
+    setEditandoId(cliente.id_cliente);
+    setNome(cliente.nome);
+    setCpfCnpj(cliente.cpf_cnpj);
+    setTelefone(cliente.telefone || '');
+    setEmail(cliente.email || '');
+    setEndereco(cliente.endereco || '');
+    setMensagem('');
+  }
+
+  async function excluirCliente(cliente) {
+    if (!window.confirm(`Deseja excluir o cliente "${cliente.nome}"?`)) return;
+
+    try {
+      const resposta = await fetch(
+        `http://localhost:3000/api/clientes/${cliente.id_cliente}`,
+        { method: 'DELETE' }
+      );
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem || 'Erro ao excluir cliente.');
+      setClientes((atuais) => atuais.filter(
+        (item) => item.id_cliente !== cliente.id_cliente
+      ));
+      setMensagem(dados.mensagem || 'Cliente excluído com sucesso!');
+      if (editandoId === cliente.id_cliente) {
+        setEditandoId(null);
+        setNome('');
+        setCpfCnpj('');
+        setTelefone('');
+        setEmail('');
+        setEndereco('');
+      }
+    } catch (error) {
+      setMensagem(error.message);
+    }
+  }
+
   return (
     <div className="clientes-container">
       <h1>Gerenciar Clientes</h1>
@@ -78,6 +133,20 @@ function Clientes() {
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           required
+        />
+
+        <input
+          type="email"
+          placeholder="E-mail (opcional)"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+
+        <input
+          type="text"
+          placeholder="Endereço (opcional)"
+          value={endereco}
+          onChange={(e) => setEndereco(e.target.value)}
         />
 
         <input
@@ -96,8 +165,20 @@ function Clientes() {
         />
 
         <button type="submit">
-          Cadastrar Cliente
+          {editandoId === null ? 'Cadastrar Cliente' : 'Salvar alterações'}
         </button>
+        {editandoId !== null && (
+          <button type="button" onClick={() => {
+            setEditandoId(null);
+            setNome('');
+            setCpfCnpj('');
+            setTelefone('');
+            setEmail('');
+            setEndereco('');
+          }}>
+            Cancelar edição
+          </button>
+        )}
       </form>
 
       {mensagem && (
@@ -115,6 +196,7 @@ function Clientes() {
               <th>Nome</th>
               <th>CPF/CNPJ</th>
               <th>Telefone</th>
+              <th>Ações</th>
             </tr>
           </thead>
 
@@ -124,12 +206,19 @@ function Clientes() {
                 <td>{cliente.nome}</td>
                 <td>{cliente.cpf_cnpj}</td>
                 <td>{cliente.telefone || '-'}</td>
+                <td>
+                  <div className="acoes-tabela">
+                    <AcaoTabela tipo="visualizar" aoClicar={() => setClienteVisualizado(cliente)} />
+                    <AcaoTabela tipo="editar" aoClicar={() => editarCliente(cliente)} />
+                    <AcaoTabela tipo="excluir" aoClicar={() => excluirCliente(cliente)} />
+                  </div>
+                </td>
               </tr>
             ))}
 
             {clientes.length === 0 && (
               <tr>
-                <td colSpan="3">
+                <td colSpan="4">
                   Nenhum cliente cadastrado.
                 </td>
               </tr>
@@ -137,6 +226,19 @@ function Clientes() {
           </tbody>
         </table>
       </div>
+      {clienteVisualizado && (
+        <DetalhesRegistro
+          titulo="Detalhes do cliente"
+          aoFechar={() => setClienteVisualizado(null)}
+          campos={[
+            ['Nome', clienteVisualizado.nome],
+            ['CPF/CNPJ', clienteVisualizado.cpf_cnpj],
+            ['Telefone', clienteVisualizado.telefone],
+            ['E-mail', clienteVisualizado.email],
+            ['Endereço', clienteVisualizado.endereco]
+          ]}
+        />
+      )}
     </div>
   );
 }

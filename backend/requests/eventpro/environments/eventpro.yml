@@ -18,3 +18,7 @@ variables:
     value: "1"
   - name: id_categoria
     value: "1"
+  - name: id_cliente
+    value: "1"
+  - name: id_equipamento
+    value: "1"

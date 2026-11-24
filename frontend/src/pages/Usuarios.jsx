@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from 'react';
+import AcaoTabela from '../components/AcaoTabela';
+import DetalhesRegistro from '../components/DetalhesRegistro';
 import './Usuarios.css';
 
 const API = 'http://localhost:3000/api/usuarios';
@@ -19,6 +21,7 @@ function Usuarios() {
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
+  const [usuarioVisualizado, setUsuarioVisualizado] = useState(null);
 
   // Carregar usuários e funcionários
   useEffect(() => {
@@ -424,25 +427,22 @@ function Usuarios() {
                     {usuario.ativo ? 'Ativo' : 'Inativo'}
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      onClick={() => editarUsuario(usuario)}
-                    >
-                      Editar
-                    </button>
-
-                    {usuario.ativo ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          desativarUsuario(usuario.id_usuario)
-                        }
-                      >
-                        Desativar
-                      </button>
-                    ) : (
-                      <span>Desativado</span>
-                    )}
+                    <div className="acoes-tabela">
+                      <AcaoTabela
+                        tipo="visualizar"
+                        aoClicar={() => setUsuarioVisualizado(usuario)}
+                      />
+                      <AcaoTabela
+                        tipo="editar"
+                        aoClicar={() => editarUsuario(usuario)}
+                      />
+                      <AcaoTabela
+                        tipo="excluir"
+                        aoClicar={() => desativarUsuario(usuario.id_usuario)}
+                        desabilitado={!usuario.ativo}
+                        rotulo="Desativar"
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -452,6 +452,22 @@ function Usuarios() {
         )}
 
       </section>
+
+      {usuarioVisualizado && (
+        <DetalhesRegistro
+          titulo="Detalhes do usuário"
+          aoFechar={() => setUsuarioVisualizado(null)}
+          campos={[
+            ['Código', usuarioVisualizado.id_usuario],
+            ['Nome', usuarioVisualizado.nome],
+            ['E-mail', usuarioVisualizado.email],
+            ['Nível de acesso', usuarioVisualizado.nivel_acesso],
+            ['Funcionário', nomeFuncionario(usuarioVisualizado.id_funcionario)],
+            ['Status', usuarioVisualizado.ativo ? 'Ativo' : 'Inativo'],
+            ['Criado em', usuarioVisualizado.data_criacao]
+          ]}
+        />
+      )}
 
     </main>
   );

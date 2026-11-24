@@ -31,8 +31,18 @@ const atualizarFornecedor = async (id, nome, cnpj, telefone, email) => {
   return resultado.affectedRows;
 };
 
+const excluirFornecedor = async (id) => {
+  const [resultado] = await pool.query(
+    'DELETE FROM fornecedores WHERE id_fornecedor = ?',
+    [id]
+  );
+
+  return resultado.affectedRows;
+};
+
 module.exports = {
   listarFornecedores,
   cadastrarFornecedor,
-  atualizarFornecedor
+  atualizarFornecedor,
+  excluirFornecedor
 };
