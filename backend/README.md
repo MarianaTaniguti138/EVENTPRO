@@ -74,19 +74,26 @@ Logística	logistica@eventpro.com
 
 8. Controle de acesso
 
-* Administrador: possui acesso às funcionalidades administrativas e ao cadastro de equipamentos.
-* Atendimento: pode consultar os equipamentos.
-* Logística: pode consultar os equipamentos.
+* Administrador: possui acesso às funcionalidades administrativas, cadastro de equipamentos, registro de entradas e retiradas.
+* Atendimento: pode consultar equipamentos e registrar retiradas para locação.
+* Logística: pode consultar equipamentos e registrar entradas no estoque.
 
 As permissões também são verificadas pela API.
 
-9. Estrutura do projeto
+9. Movimentações de equipamentos
+
+* Entradas podem cadastrar uma descrição nova ou somar quantidades a um equipamento existente, atualizando o estoque disponível.
+* Retiradas são registradas como locações vinculadas a um cliente, com itens, quantidades, data de retirada e data prevista de devolução.
+* O sistema valida o estoque em uma transação e registra cada movimentação no histórico.
+* As requisições para as operações estão na coleção Bruno em `backend/requests/eventpro/Equipamentos`.
+
+10. Estrutura do projeto
 
 * backend/: API, autenticação, rotas, serviços e acesso ao banco de dados.
 * frontend/: aplicação React.
 * backend/eventpro.sql: estrutura SQL do banco de dados.
 
-10. Observações
+11. Observações
 
 * Não é necessário enviar as pastas node_modules no pacote do projeto.
 * O arquivo .env contém configurações locais e não deve ser compartilhado.

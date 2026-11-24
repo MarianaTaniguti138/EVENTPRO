@@ -1,5 +1,13 @@
 
-function EquipamentosTabela({ equipamentos }) {
+import AcaoTabela from './AcaoTabela';
+
+function EquipamentosTabela({
+  equipamentos,
+  aoVisualizar,
+  aoEditar,
+  aoExcluir,
+  podeEditar = false
+}) {
   return (
     <section className="equipamentos-lista">
       <div className="secao-cabecalho">
@@ -19,7 +27,10 @@ function EquipamentosTabela({ equipamentos }) {
                 <th>Código</th>
                 <th>Descrição</th>
                 <th>Categoria</th>
+                <th>Em estoque</th>
+                <th>Disponíveis</th>
                 <th>Estado</th>
+                <th>Ações</th>
               </tr>
             </thead>
 
@@ -29,10 +40,32 @@ function EquipamentosTabela({ equipamentos }) {
                   <td>{equipamento.id_equipamento}</td>
                   <td>{equipamento.nome}</td>
                   <td>{equipamento.categoria}</td>
+                  <td>{equipamento.quantidade_total}</td>
+                  <td>{equipamento.quantidade_disponivel}</td>
                   <td>
                     <span className="situacao-etiqueta">
                       {equipamento.situacao}
                     </span>
+                  </td>
+                  <td>
+                    <div className="acoes-tabela">
+                      <AcaoTabela
+                        tipo="visualizar"
+                        aoClicar={() => aoVisualizar(equipamento)}
+                      />
+                      {podeEditar && (
+                        <>
+                          <AcaoTabela
+                            tipo="editar"
+                            aoClicar={() => aoEditar(equipamento)}
+                          />
+                          <AcaoTabela
+                            tipo="excluir"
+                            aoClicar={() => aoExcluir(equipamento)}
+                          />
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

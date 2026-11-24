@@ -23,4 +23,46 @@ router.post(
   equipamentoController.cadastrarEquipamento
 );
 
+router.put(
+  '/:id',
+  verificarPermissao('Administrador'),
+  equipamentoController.atualizarEquipamento
+);
+
+router.delete(
+  '/:id',
+  verificarPermissao('Administrador'),
+  equipamentoController.excluirEquipamento
+);
+
+router.post(
+  '/entradas',
+  verificarPermissao('Administrador', 'Logística'),
+  equipamentoController.registrarEntrada
+);
+
+router.post(
+  '/retiradas',
+  verificarPermissao('Administrador', 'Atendimento'),
+  equipamentoController.registrarRetirada
+);
+
+router.get(
+  '/retiradas',
+  verificarPermissao('Administrador', 'Atendimento'),
+  equipamentoController.listarRetiradas
+);
+
+router.put(
+  '/retiradas/:id',
+  verificarPermissao('Administrador', 'Atendimento'),
+  equipamentoController.atualizarRetirada
+);
+
+router.patch(
+  '/retiradas/:id/cancelar',
+  verificarPermissao('Administrador', 'Atendimento'),
+  equipamentoController.cancelarRetirada
+);
+
 module.exports = router;

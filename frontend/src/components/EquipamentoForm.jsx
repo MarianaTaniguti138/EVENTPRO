@@ -9,12 +9,13 @@ function EquipamentoForm({
   setSituacao,
   salvarEquipamento,
   limparFormulario,
-  carregando
+  carregando,
+  editando = false
 }) {
   return (
     <section className="equipamentos-formulario">
       <div className="secao-cabecalho">
-        <h2>Cadastrar equipamento</h2>
+        <h2>{editando ? 'Editar equipamento' : 'Cadastrar equipamento'}</h2>
         <p>Preencha os dados para adicionar um equipamento.</p>
       </div>
 
@@ -53,24 +54,26 @@ function EquipamentoForm({
           </select>
         </div>
 
-        <div className="campo">
-          <label htmlFor="situacao">Estado</label>
-          <select
-            id="situacao"
-            value={situacao}
-            onChange={(event) => setSituacao(event.target.value)}
-            required
-          >
-            <option value="Disponível">Disponível</option>
-            <option value="Locado">Locado</option>
-            <option value="Em Manutenção">Em Manutenção</option>
-            <option value="Baixado">Baixado</option>
-          </select>
-        </div>
+        {!editando && (
+          <div className="campo">
+            <label htmlFor="situacao">Estado</label>
+            <select
+              id="situacao"
+              value={situacao}
+              onChange={(event) => setSituacao(event.target.value)}
+              required
+            >
+              <option value="Disponível">Disponível</option>
+              <option value="Locado">Locado</option>
+              <option value="Em Manutenção">Em Manutenção</option>
+              <option value="Baixado">Baixado</option>
+            </select>
+          </div>
+        )}
 
         <div className="formulario-acoes">
           <button type="submit" disabled={carregando}>
-            {carregando ? 'Salvando...' : 'Salvar equipamento'}
+            {carregando ? 'Salvando...' : editando ? 'Salvar alterações' : 'Salvar equipamento'}
           </button>
 
           <button
