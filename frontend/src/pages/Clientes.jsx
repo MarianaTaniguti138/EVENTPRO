@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
+import { apiFetch } from '../utils/api';
 import './Clientes.css';
 
 function Clientes() {
@@ -15,7 +16,7 @@ function Clientes() {
   const [mensagem, setMensagem] = useState('');
 
   useEffect(() => {
-    fetch('http://localhost:3000/api/clientes')
+    apiFetch('http://localhost:3000/api/clientes')
       .then((resposta) => {
         if (!resposta.ok) {
           throw new Error('Erro ao carregar clientes.');
@@ -33,7 +34,7 @@ function Clientes() {
     setMensagem('');
 
     try {
-      const resposta = await fetch(
+      const resposta = await apiFetch(
         editandoId === null
           ? 'http://localhost:3000/api/clientes'
           : `http://localhost:3000/api/clientes/${editandoId}`,
@@ -69,7 +70,7 @@ function Clientes() {
       setEmail('');
       setEndereco('');
 
-      const novaResposta = await fetch(
+      const novaResposta = await apiFetch(
         'http://localhost:3000/api/clientes'
       );
 
@@ -99,7 +100,7 @@ function Clientes() {
     if (!window.confirm(`Deseja excluir o cliente "${cliente.nome}"?`)) return;
 
     try {
-      const resposta = await fetch(
+      const resposta = await apiFetch(
         `http://localhost:3000/api/clientes/${cliente.id_cliente}`,
         { method: 'DELETE' }
       );

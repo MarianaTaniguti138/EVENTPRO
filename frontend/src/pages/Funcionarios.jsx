@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
+import { apiFetch } from '../utils/api';
 import './Funcionarios.css';
 
 const API = 'http://localhost:3000/api/funcionarios';
@@ -21,7 +22,7 @@ function Funcionarios() {
   useEffect(() => {
     let ativo = true;
 
-    fetch(API)
+    apiFetch(API)
       .then((resposta) => {
         if (!resposta.ok) {
           throw new Error('Não foi possível carregar os funcionários.');
@@ -49,7 +50,7 @@ function Funcionarios() {
   // Atualizar a lista de funcionários
   async function atualizarLista() {
     try {
-      const resposta = await fetch(API);
+      const resposta = await apiFetch(API);
 
       if (!resposta.ok) {
         throw new Error('Não foi possível atualizar os funcionários.');
@@ -83,7 +84,7 @@ function Funcionarios() {
     try {
       const editando = editandoId !== null;
 
-      const resposta = await fetch(
+      const resposta = await apiFetch(
         editando ? `${API}/${editandoId}` : API,
         {
           method: editando ? 'PUT' : 'POST',
@@ -144,7 +145,7 @@ function Funcionarios() {
     if (!window.confirm(`Deseja excluir o funcionário "${funcionario.nome}"?`)) return;
 
     try {
-      const resposta = await fetch(`${API}/${funcionario.id_funcionario}`, {
+      const resposta = await apiFetch(`${API}/${funcionario.id_funcionario}`, {
         method: 'DELETE'
       });
       const dados = await resposta.json();

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
+import { apiFetch } from '../utils/api';
 import './Usuarios.css';
 
 const API = 'http://localhost:3000/api/usuarios';
@@ -31,8 +32,8 @@ function Usuarios() {
       try {
         const [respostaUsuarios, respostaFuncionarios] =
           await Promise.all([
-            fetch(API),
-            fetch(API_FUNCIONARIOS)
+            apiFetch(API),
+            apiFetch(API_FUNCIONARIOS)
           ]);
 
         if (!respostaUsuarios.ok || !respostaFuncionarios.ok) {
@@ -71,7 +72,7 @@ function Usuarios() {
 
   // Atualizar listas
   async function carregarUsuarios() {
-    const resposta = await fetch(API);
+    const resposta = await apiFetch(API);
 
     if (!resposta.ok) {
       throw new Error('Não foi possível atualizar os usuários.');
@@ -82,7 +83,7 @@ function Usuarios() {
   }
 
   async function carregarFuncionarios() {
-    const resposta = await fetch(API_FUNCIONARIOS);
+    const resposta = await apiFetch(API_FUNCIONARIOS);
 
     if (!resposta.ok) {
       throw new Error('Não foi possível atualizar os funcionários.');
@@ -116,7 +117,7 @@ function Usuarios() {
     try {
       const editando = editandoId !== null;
 
-      const resposta = await fetch(
+      const resposta = await apiFetch(
         editando ? `${API}/${editandoId}` : API,
         {
           method: editando ? 'PUT' : 'POST',
@@ -155,7 +156,7 @@ function Usuarios() {
         : dados.id;
 
       // Associar usuário ao funcionário selecionado
-      const respostaAssociacao = await fetch(
+      const respostaAssociacao = await apiFetch(
         `${API}/${idUsuario}/funcionario`,
         {
           method: 'PATCH',
@@ -233,7 +234,7 @@ function Usuarios() {
     setErro('');
 
     try {
-      const resposta = await fetch(
+      const resposta = await apiFetch(
         `${API}/${id}/desativar`,
         { method: 'PATCH' }
       );

@@ -6,9 +6,10 @@ info:
 http:
   method: GET
   url: "{{host}}:{{port}}/api/usuarios"
-  body:
-    type: json
-    data: ""
+  headers:
+    - name: Authorization
+      value: "Bearer {{token}}"
+      enabled: true
   auth: inherit
 
 settings:

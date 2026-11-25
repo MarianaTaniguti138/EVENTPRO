@@ -6,6 +6,10 @@ info:
 http:
   method: POST
   url: "{{host}}:{{port}}/api/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+      enabled: true
   body:
     type: json
     data: |-

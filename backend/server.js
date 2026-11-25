@@ -1,7 +1,8 @@
 
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 // Rotas
 const usuariosRoutes = require('./routes/usuariosRoutes');
@@ -31,15 +32,17 @@ app.get('/', (req, res) => {
 // Login
 app.use('/api/auth', authRoutes);
 
-// Rotas existentes
+// Todas as demais rotas da API exigem um token válido
+app.use('/api', autenticarToken);
+
+// Rotas protegidas
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/funcionarios', funcionariosRoutes);
 app.use('/api/clientes', clientesRoutes);
 app.use('/api/fornecedores', fornecedoresRoutes);
 app.use('/api/categorias', categoriasRoutes);
 
-// Equipamentos: exige autenticação
-app.use('/api/equipamentos', autenticarToken, equipamentosRoutes);
+app.use('/api/equipamentos', equipamentosRoutes);
 
 // Porta
 const PORT = process.env.PORT || 3000;

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
+import { apiFetch } from '../utils/api';
 import './Cadastros.css';
 import './Fornecedores.css';
 
@@ -25,7 +26,7 @@ function Fornecedores() {
 
     async function carregarFornecedores() {
       try {
-        const resposta = await fetch(API);
+        const resposta = await apiFetch(API);
 
         if (!resposta.ok) {
           throw new Error('Não foi possível carregar os fornecedores.');
@@ -54,7 +55,7 @@ function Fornecedores() {
   // Atualizar lista
   async function atualizarLista() {
     try {
-      const resposta = await fetch(API);
+      const resposta = await apiFetch(API);
 
       if (!resposta.ok) {
         throw new Error('Não foi possível atualizar os fornecedores.');
@@ -88,7 +89,7 @@ function Fornecedores() {
     try {
       const editando = editandoId !== null;
 
-      const resposta = await fetch(
+      const resposta = await apiFetch(
         editando ? `${API}/${editandoId}` : API,
         {
           method: editando ? 'PUT' : 'POST',
@@ -150,7 +151,7 @@ function Fornecedores() {
     if (!window.confirm(`Deseja excluir o fornecedor "${fornecedor.nome}"?`)) return;
 
     try {
-      const resposta = await fetch(`${API}/${fornecedor.id_fornecedor}`, {
+      const resposta = await apiFetch(`${API}/${fornecedor.id_fornecedor}`, {
         method: 'DELETE'
       });
       const dados = await resposta.json();
