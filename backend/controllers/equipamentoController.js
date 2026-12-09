@@ -3,9 +3,7 @@ const equipamentoService = require('../services/equipamentoService');
 
 const situacoesPermitidas = [
   'Disponível',
-  'Locado',
-  'Em Manutenção',
-  'Baixado'
+  'Em Manutenção'
 ];
 
 // Listar equipamentos
@@ -23,44 +21,66 @@ const listarEquipamentos = async (req, res) => {
   }
 };
 
+const listarManutencoes = async (req, res) => {
+  try {
+    const manutencoes = await equipamentoService.listarManutencoes();
+    return res.status(200).json(manutencoes);
+  } catch (error) {
+    console.error('Erro ao listar manutenções:', error);
+    return res.status(500).json({ mensagem: 'Erro ao listar manutenções.' });
+  }
+};
+
+const validarDadosEquipamento = (body, exigeSituacao) => {
+  const {
+    id_modelo: modeloRecebido,
+    numero_serie: numeroSerieRecebido,
+    observacao,
+    situacao
+  } = body || {};
+  const idModelo = Number(modeloRecebido);
+  const numeroSerie = typeof numeroSerieRecebido === 'string'
+    ? numeroSerieRecebido.trim()
+    : '';
+
+  if (!Number.isSafeInteger(idModelo) || idModelo <= 0) {
+    return { erro: 'Selecione um modelo válido.' };
+  }
+  if (!numeroSerie || numeroSerie.length > 100) {
+    return { erro: 'Informe um número de série de até 100 caracteres.' };
+  }
+  if (observacao != null && typeof observacao !== 'string') {
+    return { erro: 'A observação informada é inválida.' };
+  }
+  if (exigeSituacao && !situacoesPermitidas.includes(situacao)) {
+    return { erro: 'Selecione uma situação válida.' };
+  }
+  return {
+    dados: {
+      idModelo,
+      numeroSerie,
+      observacao: observacao?.trim() || null,
+      situacao
+    }
+  };
+};
+
 // Cadastrar equipamento
 const cadastrarEquipamento = async (req, res) => {
   try {
-    const { nome, situacao, id_categoria } = req.body || {};
-
-    if (typeof nome !== 'string' || !nome.trim()) {
-      return res.status(400).json({
-        mensagem: 'O nome do equipamento é obrigatório.'
-      });
+    const validacao = validarDadosEquipamento(req.body, true);
+    if (validacao.erro) {
+      return res.status(400).json({ mensagem: validacao.erro });
     }
 
-    if (typeof situacao !== 'string' || !situacao.trim()) {
-      return res.status(400).json({
-        mensagem: 'A situação do equipamento é obrigatória.'
-      });
-    }
-
-    if (!situacoesPermitidas.includes(situacao.trim())) {
-      return res.status(400).json({
-        mensagem: 'Situação inválida. Selecione uma situação permitida.'
-      });
-    }
-
-    const categoriaId = Number(id_categoria);
-
-    if (!Number.isInteger(categoriaId) || categoriaId <= 0) {
-      return res.status(400).json({
-        mensagem: 'Selecione uma categoria válida.'
-      });
-    }
-
-    const equipamentoId =
-      await equipamentoService.cadastrarEquipamento(
-        nome.trim(),
-        situacao.trim(),
-        categoriaId,
-        req.usuario.id_usuario
-      );
+    const { idModelo, numeroSerie, observacao, situacao } = validacao.dados;
+    const equipamentoId = await equipamentoService.cadastrarEquipamento(
+      idModelo,
+      numeroSerie,
+      observacao,
+      situacao,
+      req.usuario.id_usuario
+    );
 
     return res.status(201).json({
       mensagem: 'Equipamento cadastrado com sucesso!',
@@ -68,15 +88,15 @@ const cadastrarEquipamento = async (req, res) => {
     });
 
   } catch (error) {
-    if (error.code === 'EQUIPAMENTO_DUPLICADO') {
+    if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({
-        mensagem: error.message
+        mensagem: 'Este número de série já está cadastrado.'
       });
     }
 
     if (error.code === 'ER_NO_REFERENCED_ROW_2') {
       return res.status(400).json({
-        mensagem: 'A categoria selecionada não existe.'
+        mensagem: 'O modelo selecionado não existe.'
       });
     }
 
@@ -88,26 +108,53 @@ const cadastrarEquipamento = async (req, res) => {
   }
 };
 
+const atualizarSituacaoEquipamento = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const situacao = req.body?.situacao;
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({ mensagem: 'O identificador do equipamento é inválido.' });
+    }
+    if (!['Disponível', 'Em Manutenção'].includes(situacao)) {
+      return res.status(400).json({ mensagem: 'Selecione uma situação válida.' });
+    }
+    const resultado = await equipamentoService.atualizarSituacaoEquipamento(
+      id,
+      situacao,
+      req.usuario.id_usuario
+    );
+    if (!resultado) {
+      return res.status(404).json({ mensagem: 'Equipamento não encontrado.' });
+    }
+    return res.json({
+      mensagem: situacao === 'Disponível'
+        ? 'Equipamento devolvido para disponibilidade!'
+        : 'Equipamento encaminhado para manutenção!'
+    });
+  } catch (error) {
+    console.error('Erro ao atualizar situação do equipamento:', error);
+    return res.status(500).json({ mensagem: 'Erro ao atualizar a situação do equipamento.' });
+  }
+};
+
 const atualizarEquipamento = async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const { nome, id_categoria } = req.body || {};
-    const categoriaId = Number(id_categoria);
+    const validacao = validarDadosEquipamento(req.body, false);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({ mensagem: 'O identificador do equipamento é inválido.' });
     }
-    if (typeof nome !== 'string' || !nome.trim() || nome.trim().length > 100) {
-      return res.status(400).json({ mensagem: 'Informe uma descrição válida de até 100 caracteres.' });
-    }
-    if (!Number.isInteger(categoriaId) || categoriaId <= 0) {
-      return res.status(400).json({ mensagem: 'Selecione uma categoria válida.' });
+    if (validacao.erro) {
+      return res.status(400).json({ mensagem: validacao.erro });
     }
 
+    const { idModelo, numeroSerie, observacao } = validacao.dados;
     const resultado = await equipamentoService.atualizarEquipamento(
       id,
-      nome.trim(),
-      categoriaId
+      idModelo,
+      numeroSerie,
+      observacao
     );
     if (resultado === 0) {
       const equipamentos = await equipamentoService.listarEquipamentos();
@@ -119,10 +166,10 @@ const atualizarEquipamento = async (req, res) => {
     return res.json({ mensagem: 'Equipamento atualizado com sucesso!' });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
-      return res.status(409).json({ mensagem: 'Já existe um equipamento com esse nome.' });
+      return res.status(409).json({ mensagem: 'Este número de série já está cadastrado.' });
     }
     if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-      return res.status(400).json({ mensagem: 'A categoria selecionada não existe.' });
+      return res.status(400).json({ mensagem: 'O modelo selecionado não existe.' });
     }
     console.error('Erro ao atualizar equipamento:', error);
     return res.status(500).json({ mensagem: 'Erro ao atualizar equipamento.' });
@@ -147,7 +194,7 @@ const excluirEquipamento = async (req, res) => {
       mensagem: 'Equipamento excluído da listagem; o histórico foi preservado.'
     });
   } catch (error) {
-    if (error.code === 'EQUIPAMENTO_COM_ESTOQUE_LOCADO') {
+    if (error.code === 'EQUIPAMENTO_LOCADO') {
       return res.status(409).json({ mensagem: error.message });
     }
     if (error.code === 'ER_ROW_IS_REFERENCED_2' || error.code === 'ER_ROW_IS_REFERENCED') {
@@ -162,67 +209,33 @@ const excluirEquipamento = async (req, res) => {
 
 const registrarEntrada = async (req, res) => {
   try {
-    const { nome, id_categoria, quantidade } = req.body || {};
-    const categoriaId = Number(id_categoria);
-    const quantidadeEntrada = Number(quantidade);
-
-    if (typeof nome !== 'string' || !nome.trim()) {
-      return res.status(400).json({
-        mensagem: 'A descrição do equipamento é obrigatória.'
-      });
+    const validacao = validarDadosEquipamento(req.body, false);
+    if (validacao.erro) {
+      return res.status(400).json({ mensagem: validacao.erro });
     }
 
-    if (nome.trim().length > 100) {
-      return res.status(400).json({
-        mensagem: 'A descrição deve ter no máximo 100 caracteres.'
-      });
-    }
-
-    if (!Number.isInteger(categoriaId) || categoriaId <= 0) {
-      return res.status(400).json({
-        mensagem: 'Selecione uma categoria válida.'
-      });
-    }
-
-    if (!Number.isInteger(quantidadeEntrada) || quantidadeEntrada <= 0) {
-      return res.status(400).json({
-        mensagem: 'Informe uma quantidade inteira maior que zero.'
-      });
-    }
-
+    const { idModelo, numeroSerie, observacao } = validacao.dados;
     const equipamentoId = await equipamentoService.registrarEntrada(
-      nome.trim(),
-      categoriaId,
-      quantidadeEntrada,
+      idModelo,
+      numeroSerie,
+      observacao,
       req.usuario.id_usuario
     );
 
     return res.status(201).json({
-      mensagem: 'Entrada de equipamentos registrada com sucesso!',
+      mensagem: 'Entrada do equipamento registrada com sucesso!',
       id_equipamento: equipamentoId
     });
   } catch (error) {
-    if (error.code === 'EQUIPAMENTO_INDISPONIVEL') {
-      return res.status(409).json({ mensagem: error.message });
-    }
-
-    if (error.code === 'EQUIPAMENTO_BAIXADO') {
-      return res.status(409).json({ mensagem: error.message });
-    }
-
-    if (error.code === 'CATEGORIA_DIVERGENTE') {
-      return res.status(409).json({ mensagem: error.message });
-    }
-
     if (error.code === 'ER_NO_REFERENCED_ROW_2') {
       return res.status(400).json({
-        mensagem: 'A categoria selecionada não existe.'
+        mensagem: 'O modelo selecionado não existe.'
       });
     }
 
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({
-        mensagem: 'Outro registro de entrada foi realizado simultaneamente. Atualize os dados e tente novamente.'
+        mensagem: 'Este número de série já está cadastrado.'
       });
     }
 
@@ -301,9 +314,9 @@ const registrarRetirada = async (req, res) => {
         });
       }
 
-      if (!Number.isInteger(quantidade) || quantidade <= 0) {
+      if (quantidade !== 1) {
         return res.status(400).json({
-          mensagem: 'Informe uma quantidade inteira maior que zero para cada equipamento.'
+          mensagem: 'Cada equipamento representa uma única unidade; selecione os itens individualmente.'
         });
       }
 
@@ -399,8 +412,10 @@ const atualizarRetirada = async (req, res) => {
       const equipamentoId = Number(item?.id_equipamento);
       const quantidade = Number(item?.quantidade);
       if (!Number.isInteger(equipamentoId) || equipamentoId <= 0 ||
-          !Number.isInteger(quantidade) || quantidade <= 0) {
-        return res.status(400).json({ mensagem: 'Selecione equipamentos e quantidades válidos.' });
+          quantidade !== 1) {
+        return res.status(400).json({
+          mensagem: 'Cada equipamento representa uma única unidade; selecione os itens individualmente.'
+        });
       }
       if (idsInformados.has(equipamentoId)) {
         return res.status(400).json({ mensagem: 'Cada equipamento deve aparecer apenas uma vez na locação.' });
@@ -425,6 +440,8 @@ const atualizarRetirada = async (req, res) => {
       return res.status(404).json({ mensagem: error.message });
     }
     if (error.code === 'RETIRADA_INATIVA' ||
+        error.code === 'RETIRADA_COM_DEVOLUCAO' ||
+        error.code === 'CONTA_LOCACAO_COM_PAGAMENTO' ||
         error.code === 'ESTOQUE_INSUFICIENTE' ||
         error.code === 'ESTOQUE_INCONSISTENTE' ||
         error.code === 'EQUIPAMENTO_BAIXADO') {
@@ -432,6 +449,149 @@ const atualizarRetirada = async (req, res) => {
     }
     console.error('Erro ao atualizar retirada:', error);
     return res.status(500).json({ mensagem: 'Erro ao atualizar retirada.' });
+  }
+};
+
+const devolverEquipamento = async (req, res) => {
+  const idLocacao = Number(req.params.id);
+  const idEquipamento = Number(req.params.idEquipamento);
+  const {
+    observacao: observacaoRecebida,
+    encaminhar_para_manutencao: encaminharRecebido
+  } = req.body || {};
+  const observacao = typeof observacaoRecebida === 'string'
+    ? observacaoRecebida.trim()
+    : observacaoRecebida;
+  const encaminharParaManutencao = encaminharRecebido ?? false;
+
+  if (!Number.isSafeInteger(idLocacao) || idLocacao <= 0) {
+    return res.status(400).json({ mensagem: 'O identificador da locação é inválido.' });
+  }
+  if (!Number.isSafeInteger(idEquipamento) || idEquipamento <= 0) {
+    return res.status(400).json({ mensagem: 'O identificador do equipamento é inválido.' });
+  }
+  if (observacao != null && typeof observacao !== 'string') {
+    return res.status(400).json({ mensagem: 'A observação informada é inválida.' });
+  }
+  if (observacao?.length > 2000) {
+    return res.status(400).json({ mensagem: 'A observação deve ter no máximo 2000 caracteres.' });
+  }
+  if (typeof encaminharParaManutencao !== 'boolean') {
+    return res.status(400).json({
+      mensagem: 'Informe se o equipamento deve ser encaminhado para manutenção.'
+    });
+  }
+
+  try {
+    const resultado = await equipamentoService.devolverEquipamento(
+      idLocacao,
+      idEquipamento,
+      observacao || null,
+      encaminharParaManutencao,
+      req.usuario.id_usuario
+    );
+    return res.json({
+      mensagem: resultado.locacaoConcluida
+        ? 'Equipamento devolvido e locação concluída.'
+        : 'Devolução do equipamento registrada.',
+      situacao_equipamento: resultado.situacaoDevolucao,
+      locacao_concluida: resultado.locacaoConcluida
+    });
+  } catch (error) {
+    if (error.code === 'RETIRADA_NAO_ENCONTRADA' ||
+        error.code === 'EQUIPAMENTO_NAO_ASSOCIADO') {
+      return res.status(404).json({ mensagem: error.message });
+    }
+    if (
+      error.code === 'RETIRADA_INATIVA' ||
+      error.code === 'EQUIPAMENTO_JA_DEVOLVIDO' ||
+      error.code === 'ESTOQUE_INCONSISTENTE'
+    ) {
+      return res.status(409).json({ mensagem: error.message });
+    }
+    console.error('Erro ao devolver equipamento:', error);
+    return res.status(500).json({ mensagem: 'Erro ao devolver equipamento.' });
+  }
+};
+
+const devolverTodosEquipamentos = async (req, res) => {
+  const idLocacao = Number(req.params.id);
+  const itensRecebidos = req.body?.itens;
+
+  if (!Number.isSafeInteger(idLocacao) || idLocacao <= 0) {
+    return res.status(400).json({ mensagem: 'O identificador da locação é inválido.' });
+  }
+  if (!Array.isArray(itensRecebidos) || itensRecebidos.length === 0) {
+    return res.status(400).json({ mensagem: 'Selecione ao menos um equipamento para devolver.' });
+  }
+
+  const idsInformados = new Set();
+  const itens = [];
+  for (const item of itensRecebidos) {
+    const idEquipamento = Number(item?.id_equipamento);
+    const observacaoRecebida = item?.observacao;
+    const observacao = typeof observacaoRecebida === 'string'
+      ? observacaoRecebida.trim()
+      : observacaoRecebida;
+    const encaminharParaManutencao = item?.encaminhar_para_manutencao ?? false;
+
+    if (!Number.isSafeInteger(idEquipamento) || idEquipamento <= 0) {
+      return res.status(400).json({ mensagem: 'Um ou mais equipamentos selecionados são inválidos.' });
+    }
+    if (idsInformados.has(idEquipamento)) {
+      return res.status(400).json({ mensagem: 'Não repita equipamentos na solicitação de devolução.' });
+    }
+    if (observacao != null && typeof observacao !== 'string') {
+      return res.status(400).json({ mensagem: 'Uma das observações informadas é inválida.' });
+    }
+    if (observacao?.length > 2000) {
+      return res.status(400).json({
+        mensagem: 'Cada observação deve ter no máximo 2000 caracteres.'
+      });
+    }
+    if (typeof encaminharParaManutencao !== 'boolean') {
+      return res.status(400).json({
+        mensagem: 'Informe se cada equipamento deve ser encaminhado para manutenção.'
+      });
+    }
+
+    idsInformados.add(idEquipamento);
+    itens.push({
+      id_equipamento: idEquipamento,
+      observacao: observacao || null,
+      encaminhar_para_manutencao: encaminharParaManutencao
+    });
+  }
+
+  try {
+    const resultado = await equipamentoService.devolverEquipamentos(
+      idLocacao,
+      itens,
+      req.usuario.id_usuario
+    );
+    const quantidade = resultado.quantidadeDevolvida;
+    const equipamentoOuEquipamentos = quantidade === 1 ? 'equipamento' : 'equipamentos';
+    return res.json({
+      mensagem: resultado.locacaoConcluida
+        ? `Devolução registrada para ${quantidade} ${equipamentoOuEquipamentos}; locação concluída.`
+        : `Devolução registrada para ${quantidade} ${equipamentoOuEquipamentos}.`,
+      quantidade_devolvida: quantidade,
+      locacao_concluida: resultado.locacaoConcluida
+    });
+  } catch (error) {
+    if (error.code === 'RETIRADA_NAO_ENCONTRADA' ||
+        error.code === 'EQUIPAMENTO_NAO_ASSOCIADO') {
+      return res.status(404).json({ mensagem: error.message });
+    }
+    if (
+      error.code === 'RETIRADA_INATIVA' ||
+      error.code === 'EQUIPAMENTO_JA_DEVOLVIDO' ||
+      error.code === 'ESTOQUE_INCONSISTENTE'
+    ) {
+      return res.status(409).json({ mensagem: error.message });
+    }
+    console.error('Erro ao devolver todos os equipamentos:', error);
+    return res.status(500).json({ mensagem: 'Erro ao registrar as devoluções.' });
   }
 };
 
@@ -448,7 +608,10 @@ const cancelarRetirada = async (req, res) => {
     if (error.code === 'RETIRADA_NAO_ENCONTRADA') {
       return res.status(404).json({ mensagem: error.message });
     }
-    if (error.code === 'RETIRADA_INATIVA' || error.code === 'ESTOQUE_INCONSISTENTE') {
+    if (error.code === 'RETIRADA_INATIVA' ||
+        error.code === 'RETIRADA_COM_DEVOLUCAO' ||
+        error.code === 'CONTA_LOCACAO_COM_PAGAMENTO' ||
+        error.code === 'ESTOQUE_INCONSISTENTE') {
       return res.status(409).json({ mensagem: error.message });
     }
     console.error('Erro ao cancelar retirada:', error);
@@ -458,12 +621,16 @@ const cancelarRetirada = async (req, res) => {
 
 module.exports = {
   listarEquipamentos,
+  listarManutencoes,
   cadastrarEquipamento,
+  atualizarSituacaoEquipamento,
   atualizarEquipamento,
   excluirEquipamento,
   registrarEntrada,
   registrarRetirada,
   atualizarRetirada,
+  devolverEquipamento,
+  devolverTodosEquipamentos,
   cancelarRetirada,
   listarRetiradas
 };

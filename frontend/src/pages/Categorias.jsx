@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
-import './Cadastros.css';
+import Mensagem from '../components/Mensagem';
+import Modal from '../components/Modal';
+import './Equipamentos.css';
 import './Categorias.css';
 
 const API = 'http://localhost:3000/api/categorias';
@@ -17,6 +19,7 @@ function Categorias({ aoExpirarSessao }) {
   const [carregandoLista, setCarregandoLista] = useState(true);
   const [editandoId, setEditandoId] = useState(null);
   const [categoriaVisualizada, setCategoriaVisualizada] = useState(null);
+  const [modalFormularioAberto, setModalFormularioAberto] = useState(false);
 
   const requisitar = useCallback(async (url, opcoes = {}) => {
     const token = localStorage.getItem('token');
@@ -95,6 +98,19 @@ function Categorias({ aoExpirarSessao }) {
     setEditandoId(null);
   }
 
+  function abrirFormulario() {
+    limparFormulario();
+    setMensagem('');
+    setErro('');
+    setModalFormularioAberto(true);
+  }
+
+  function fecharFormulario() {
+    limparFormulario();
+    setErro('');
+    setModalFormularioAberto(false);
+  }
+
   // Cadastrar ou editar categoria
   async function salvarCategoria(event) {
     event.preventDefault();
@@ -129,6 +145,7 @@ function Categorias({ aoExpirarSessao }) {
       );
 
       limparFormulario();
+      setModalFormularioAberto(false);
 
     } catch (error) {
       setErro(error.message);
@@ -144,11 +161,7 @@ function Categorias({ aoExpirarSessao }) {
     setDescricao(categoria.descricao || '');
     setMensagem('');
     setErro('');
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    setModalFormularioAberto(true);
   }
 
   async function excluirCategoria(categoria) {
@@ -175,82 +188,25 @@ function Categorias({ aoExpirarSessao }) {
   }
 
   return (
-    <main className="categorias-container">
+    <main className="equipamentos-container categorias-container">
+      <header className="equipamentos-cabecalho">
+        <h1>Gerenciar categorias</h1>
+        <p>Cadastre e organize as categorias dos equipamentos do EVENTPRO.</p>
+      </header>
 
-      <h1>Gerenciar categorias</h1>
+      <div className="equipamentos-acoes">
+        <button type="button" onClick={abrirFormulario}>
+          Cadastrar categoria
+        </button>
+      </div>
 
-      <p>
-        Cadastre e gerencie as categorias da EVENTPRO.
-      </p>
+      {!modalFormularioAberto && <Mensagem mensagem={mensagem} erro={erro} />}
 
-      <section className="categorias-formulario">
-
-        <h2>
-          {editandoId !== null
-            ? 'Editar categoria'
-            : 'Cadastrar categoria'}
-        </h2>
-
-        <form onSubmit={salvarCategoria}>
-
-          <label htmlFor="nomeCategoria">
-            Nome
-          </label>
-
-          <input
-            id="nomeCategoria"
-            type="text"
-            value={nome}
-            onChange={(event) => setNome(event.target.value)}
-            placeholder="Ex.: Equipamentos de áudio"
-            required
-          />
-
-          <label htmlFor="descricaoCategoria">
-            Descrição
-          </label>
-
-          <textarea
-            id="descricaoCategoria"
-            value={descricao}
-            onChange={(event) => setDescricao(event.target.value)}
-            placeholder="Descreva a categoria"
-            rows="3"
-          />
-
-          <button type="submit" disabled={carregando}>
-            {carregando
-              ? 'Salvando...'
-              : editandoId !== null
-                ? 'Salvar alterações'
-                : 'Cadastrar categoria'}
-          </button>
-
-          {editandoId !== null && (
-            <button
-              type="button"
-              onClick={limparFormulario}
-              disabled={carregando}
-            >
-              Cancelar edição
-            </button>
-          )}
-
-        </form>
-
-        {mensagem && (
-          <p className="sucesso">{mensagem}</p>
-        )}
-
-        {erro && (
-          <p className="erro">{erro}</p>
-        )}
-
-      </section>
-
-      <section className="categorias-lista">
-
-        <h2>Categorias cadastradas</h2>
+      <section className="equipamentos-lista categorias-lista">
+        <div className="secao-cabecalho">
+          <h2>Categorias cadastradas</h2>
+          <p>Consulte, edite ou exclua categorias existentes.</p>
+        </div>
 
         {carregandoLista ? (
           <p>Carregando categorias...</p>
@@ -287,6 +243,65 @@ function Categorias({ aoExpirarSessao }) {
         )}
 
       </section>
+
+      {modalFormularioAberto && (
+        <Modal
+          titulo={editandoId !== null ? 'Editar categoria' : 'Cadastrar categoria'}
+          aoFechar={fecharFormulario}
+        >
+          <section className="equipamentos-formulario categorias-formulario">
+            <div className="secao-cabecalho">
+              <h2>{editandoId !== null ? 'Editar categoria' : 'Cadastrar categoria'}</h2>
+              <p>Informe os dados da categoria.</p>
+            </div>
+
+            <form onSubmit={salvarCategoria}>
+              <div className="campo">
+                <label htmlFor="nomeCategoria">Nome</label>
+                <input
+                  id="nomeCategoria"
+                  type="text"
+                  value={nome}
+                  onChange={(event) => setNome(event.target.value)}
+                  placeholder="Ex.: Equipamentos de áudio"
+                  required
+                />
+              </div>
+
+              <div className="campo campo-observacao">
+                <label htmlFor="descricaoCategoria">Descrição</label>
+                <textarea
+                  id="descricaoCategoria"
+                  value={descricao}
+                  onChange={(event) => setDescricao(event.target.value)}
+                  placeholder="Descreva a categoria"
+                  rows="3"
+                />
+              </div>
+
+              <div className="formulario-acoes">
+                <button type="submit" disabled={carregando}>
+                  {carregando
+                    ? 'Salvando...'
+                    : editandoId !== null
+                      ? 'Salvar alterações'
+                      : 'Cadastrar categoria'}
+                </button>
+                <button
+                  type="button"
+                  className="botao-secundario"
+                  onClick={fecharFormulario}
+                  disabled={carregando}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+
+            <Mensagem erro={erro} />
+          </section>
+        </Modal>
+      )}
 
       {categoriaVisualizada && (
         <DetalhesRegistro

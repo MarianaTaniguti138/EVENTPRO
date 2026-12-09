@@ -120,6 +120,31 @@ textarea {
   color: #ffffff;
 }
 
+.app-submenu {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #f7f9fc;
+  border-bottom: 1px solid #e1e7ef;
+}
+
+.app-submenu a {
+  padding: 8px 14px;
+  border-radius: 6px;
+  color: #42546a;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-submenu a:hover,
+.app-submenu a.ativo {
+  background: #dceefa;
+  color: #1769aa;
+}
+
 /* ========================================
    CONTEÚDO
 ======================================== */
@@ -165,6 +190,10 @@ textarea {
   }
 
   .app-menu {
+    justify-content: flex-start;
+  }
+
+  .app-submenu {
     justify-content: flex-start;
   }
 

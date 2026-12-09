@@ -1,67 +1,72 @@
-
 const pool = require('../config/db');
+const contasPagarService = require('./contasPagarService');
 
-// Listar equipamentos cadastrados
 const listarEquipamentos = async () => {
   const [equipamentos] = await pool.query(`
     SELECT
       e.id_equipamento,
-      e.nome,
+      e.id_modelo,
+      e.numero_serie,
+      e.observacao,
       e.situacao,
-      e.quantidade_total,
-      e.quantidade_disponivel,
       e.ativo,
-      e.id_categoria,
+      m.nome AS modelo,
+      m.descricao AS descricao_modelo,
+      m.preco AS preco_modelo,
+      m.id_categoria,
       c.nome AS categoria
     FROM equipamentos e
-    INNER JOIN categorias c
-      ON e.id_categoria = c.id_categoria
+    INNER JOIN modelos m ON m.id_modelo = e.id_modelo
+    INNER JOIN categorias c ON c.id_categoria = m.id_categoria
     WHERE e.ativo = 1
-    ORDER BY e.id_equipamento
+    ORDER BY m.nome, e.numero_serie
   `);
-
   return equipamentos;
 };
 
-// Cadastrar equipamento
-const cadastrarEquipamento = async (nome, situacao, idCategoria, idUsuario) => {
-  const conexao = await pool.getConnection();
+const criarEquipamento = async (
+  conexao,
+  idModelo,
+  numeroSerie,
+  observacao,
+  situacao,
+  idUsuario
+) => {
+  const [resultado] = await conexao.query(
+    `INSERT INTO equipamentos
+     (id_modelo, numero_serie, observacao, situacao)
+     VALUES (?, ?, ?, ?)`,
+    [idModelo, numeroSerie, observacao, situacao]
+  );
+  await conexao.query(
+    `INSERT INTO movimentacoes_equipamentos
+     (id_equipamento, id_usuario, tipo, quantidade)
+     VALUES (?, ?, 'Entrada', 1)`,
+    [resultado.insertId, idUsuario]
+  );
+  return resultado.insertId;
+};
 
+const cadastrarEquipamento = async (
+  idModelo,
+  numeroSerie,
+  observacao,
+  situacao,
+  idUsuario
+) => {
+  const conexao = await pool.getConnection();
   try {
     await conexao.beginTransaction();
-
-    // Verificar se já existe equipamento com esse nome
-    const [equipamentosExistentes] = await conexao.query(
-      `SELECT id_equipamento
-       FROM equipamentos
-       WHERE nome = ?
-       LIMIT 1`,
-      [nome]
+    const id = await criarEquipamento(
+      conexao,
+      idModelo,
+      numeroSerie,
+      observacao,
+      situacao,
+      idUsuario
     );
-
-    if (equipamentosExistentes.length > 0) {
-      const erro = new Error('Já existe um equipamento cadastrado com esse nome.');
-      erro.code = 'EQUIPAMENTO_DUPLICADO';
-      throw erro;
-    }
-
-    const quantidadeDisponivel = situacao === 'Disponível' ? 1 : 0;
-    const [resultado] = await conexao.query(
-      `INSERT INTO equipamentos
-       (nome, situacao, quantidade_total, quantidade_disponivel, id_categoria)
-       VALUES (?, ?, 1, ?, ?)`,
-      [nome, situacao, quantidadeDisponivel, idCategoria]
-    );
-
-    await conexao.query(
-      `INSERT INTO movimentacoes_equipamentos
-       (id_equipamento, id_usuario, tipo, quantidade)
-       VALUES (?, ?, 'Entrada', 1)`,
-      [resultado.insertId, idUsuario]
-    );
-
     await conexao.commit();
-    return resultado.insertId;
+    return id;
   } catch (error) {
     await conexao.rollback();
     throw error;
@@ -70,58 +75,77 @@ const cadastrarEquipamento = async (nome, situacao, idCategoria, idUsuario) => {
   }
 };
 
-const atualizarEquipamento = async (id, nome, idCategoria) => {
+const atualizarEquipamento = async (
+  id,
+  idModelo,
+  numeroSerie,
+  observacao
+) => {
   const [resultado] = await pool.query(
     `UPDATE equipamentos
-     SET nome = ?, id_categoria = ?
+     SET id_modelo = ?, numero_serie = ?, observacao = ?
      WHERE id_equipamento = ? AND ativo = 1`,
-    [nome, idCategoria, id]
+    [idModelo, numeroSerie, observacao, id]
   );
-
   return resultado.affectedRows;
 };
 
-const excluirEquipamento = async (id, idUsuario) => {
+const atualizarSituacaoEquipamento = async (id, situacao, idUsuario) => {
   const conexao = await pool.getConnection();
   try {
     await conexao.beginTransaction();
-    const [equipamentos] = await conexao.query(
-      `SELECT quantidade_total, quantidade_disponivel, ativo
-       FROM equipamentos
-       WHERE id_equipamento = ?
+    const [[equipamento]] = await conexao.query(
+      `SELECT e.situacao, e.ativo, m.taxa_manutencao
+       FROM equipamentos e
+       INNER JOIN modelos m ON m.id_modelo = e.id_modelo
+       WHERE e.id_equipamento = ?
        FOR UPDATE`,
       [id]
     );
-
-    if (equipamentos.length === 0 || !equipamentos[0].ativo) {
+    if (!equipamento || !equipamento.ativo) {
       await conexao.rollback();
       return 0;
     }
 
-    const equipamento = equipamentos[0];
-    if (equipamento.quantidade_total !== equipamento.quantidade_disponivel) {
-      const erro = new Error(
-        'Não é possível excluir um equipamento que ainda tenha unidades em uma retirada.'
+    if (situacao === 'Em Manutenção') {
+      const [[manutencaoAtiva]] = await conexao.query(
+        `SELECT id_manutencao
+         FROM manutencoes
+         WHERE id_equipamento = ? AND data_conclusao IS NULL
+         ORDER BY id_manutencao DESC
+         LIMIT 1
+         FOR UPDATE`,
+        [id]
       );
-      erro.code = 'EQUIPAMENTO_COM_ESTOQUE_LOCADO';
-      throw erro;
+      if (!manutencaoAtiva) {
+        const [resultadoManutencao] = await conexao.query(
+          `INSERT INTO manutencoes
+           (id_equipamento, id_usuario, taxa_manutencao)
+           VALUES (?, ?, ?)`,
+          [id, idUsuario, equipamento.taxa_manutencao]
+        );
+        await contasPagarService.criarContaAutomatica(conexao, {
+          origem: 'Manutenção',
+          descricao: `Manutenção #${resultadoManutencao.insertId}`,
+          valorCentavos: Math.round(Number(equipamento.taxa_manutencao) * 100),
+          idManutencao: resultadoManutencao.insertId
+        });
+      }
+    } else {
+      await conexao.query(
+        `UPDATE manutencoes
+         SET data_conclusao = CURRENT_TIMESTAMP
+         WHERE id_equipamento = ? AND data_conclusao IS NULL`,
+        [id]
+      );
     }
 
     await conexao.query(
       `UPDATE equipamentos
-       SET ativo = 0, situacao = 'Baixado', quantidade_disponivel = 0
-       WHERE id_equipamento = ?`,
-      [id]
+       SET situacao = ?
+       WHERE id_equipamento = ? AND ativo = 1`,
+      [situacao, id]
     );
-    if (equipamento.quantidade_total > 0) {
-      await conexao.query(
-        `INSERT INTO movimentacoes_equipamentos
-         (id_equipamento, id_usuario, tipo, quantidade)
-         VALUES (?, ?, 'Baixa', ?)`,
-        [id, idUsuario, equipamento.quantidade_total]
-      );
-    }
-
     await conexao.commit();
     return 1;
   } catch (error) {
@@ -132,82 +156,95 @@ const excluirEquipamento = async (id, idUsuario) => {
   }
 };
 
-const registrarEntrada = async (nome, idCategoria, quantidade, idUsuario) => {
-  const conexao = await pool.getConnection();
+const listarManutencoes = async () => {
+  const [manutencoes] = await pool.query(`
+    SELECT
+      mt.id_manutencao,
+      mt.id_equipamento,
+      mt.taxa_manutencao,
+      mt.observacao,
+      mt.data_inicio,
+      mt.data_conclusao,
+      CASE
+        WHEN mt.data_conclusao IS NULL THEN 'Em Manutenção'
+        ELSE 'Concluída'
+      END AS situacao,
+      e.numero_serie,
+      m.nome AS modelo,
+      c.nome AS categoria
+    FROM manutencoes mt
+    INNER JOIN equipamentos e ON e.id_equipamento = mt.id_equipamento
+    INNER JOIN modelos m ON m.id_modelo = e.id_modelo
+    INNER JOIN categorias c ON c.id_categoria = m.id_categoria
+    ORDER BY mt.data_inicio DESC, mt.id_manutencao DESC
+  `);
+  return manutencoes;
+};
 
+const excluirEquipamento = async (id, idUsuario) => {
+  const conexao = await pool.getConnection();
   try {
     await conexao.beginTransaction();
-
     const [equipamentos] = await conexao.query(
-      `SELECT id_equipamento, id_categoria, situacao, ativo
+      `SELECT situacao, ativo
        FROM equipamentos
-       WHERE nome = ?
+       WHERE id_equipamento = ?
        FOR UPDATE`,
-      [nome]
+      [id]
     );
 
-    let idEquipamento;
-
-    if (equipamentos.length > 0) {
-      const equipamento = equipamentos[0];
-      if (!equipamento.ativo) {
-        const erro = new Error('Este equipamento foi baixado e não pode receber novas entradas.');
-        erro.code = 'EQUIPAMENTO_BAIXADO';
-        throw erro;
-      }
-
-      if (
-        equipamento.situacao === 'Em Manutenção' ||
-        equipamento.situacao === 'Baixado'
-      ) {
-        const erro = new Error(
-          'Não é possível adicionar estoque a um equipamento em manutenção ou baixado.'
-        );
-        erro.code = 'EQUIPAMENTO_INDISPONIVEL';
-        throw erro;
-      }
-
-      if (equipamento.id_categoria !== idCategoria) {
-        const erro = new Error(
-          'Já existe um equipamento com esse nome em outra categoria.'
-        );
-        erro.code = 'CATEGORIA_DIVERGENTE';
-        throw erro;
-      }
-
-      idEquipamento = equipamento.id_equipamento;
-      await conexao.query(
-        `UPDATE equipamentos
-         SET quantidade_total = quantidade_total + ?,
-             quantidade_disponivel = quantidade_disponivel + ?,
-             situacao = 'Disponível'
-         WHERE id_equipamento = ?`,
-        [quantidade, quantidade, idEquipamento]
+    if (equipamentos.length === 0 || !equipamentos[0].ativo) {
+      await conexao.rollback();
+      return 0;
+    }
+    if (equipamentos[0].situacao === 'Locado') {
+      const erro = new Error(
+        'Não é possível baixar um equipamento que está em uma retirada ativa.'
       );
-    } else {
-      const [resultado] = await conexao.query(
-        `INSERT INTO equipamentos
-         (nome, situacao, quantidade_total, quantidade_disponivel, id_categoria)
-         VALUES (?, 'Disponível', ?, ?, ?)`,
-        [nome, quantidade, quantidade, idCategoria]
-      );
-      idEquipamento = resultado.insertId;
+      erro.code = 'EQUIPAMENTO_LOCADO';
+      throw erro;
     }
 
     await conexao.query(
+      `UPDATE equipamentos
+       SET ativo = 0, situacao = 'Baixado'
+       WHERE id_equipamento = ?`,
+      [id]
+    );
+    await conexao.query(
       `INSERT INTO movimentacoes_equipamentos
        (id_equipamento, id_usuario, tipo, quantidade)
-       VALUES (?, ?, 'Entrada', ?)`,
-      [idEquipamento, idUsuario, quantidade]
+       VALUES (?, ?, 'Baixa', 1)`,
+      [id, idUsuario]
     );
-
     await conexao.commit();
-    return idEquipamento;
+    return 1;
   } catch (error) {
     await conexao.rollback();
     throw error;
   } finally {
     conexao.release();
+  }
+};
+
+const registrarEntrada = async (
+  idModelo,
+  numeroSerie,
+  observacao,
+  idUsuario
+) => cadastrarEquipamento(
+  idModelo,
+  numeroSerie,
+  observacao,
+  'Disponível',
+  idUsuario
+);
+
+const validarUnidade = (item) => {
+  if (Number(item.quantidade) !== 1) {
+    const erro = new Error('Cada equipamento representa uma única unidade.');
+    erro.code = 'QUANTIDADE_INVALIDA';
+    throw erro;
   }
 };
 
@@ -219,15 +256,12 @@ const registrarRetirada = async (
   idUsuario
 ) => {
   const conexao = await pool.getConnection();
-
   try {
     await conexao.beginTransaction();
-
     const [clientes] = await conexao.query(
       'SELECT id_cliente FROM clientes WHERE id_cliente = ? FOR UPDATE',
       [idCliente]
     );
-
     if (clientes.length === 0) {
       const erro = new Error('O cliente selecionado não existe.');
       erro.code = 'CLIENTE_NAO_ENCONTRADO';
@@ -237,43 +271,36 @@ const registrarRetirada = async (
     const itensOrdenados = [...itens].sort(
       (a, b) => a.id_equipamento - b.id_equipamento
     );
-    const equipamentosBloqueados = [];
-
+    let valorLocacaoCentavos = 0;
     for (const item of itensOrdenados) {
-      const [equipamentos] = await conexao.query(
-        `SELECT id_equipamento, nome, situacao, quantidade_disponivel, ativo
-         FROM equipamentos
-         WHERE id_equipamento = ?
+      validarUnidade(item);
+      const [[equipamento]] = await conexao.query(
+        `SELECT e.id_equipamento, e.situacao, e.ativo,
+                m.nome AS modelo, m.preco
+         FROM equipamentos e
+         INNER JOIN modelos m ON m.id_modelo = e.id_modelo
+         WHERE e.id_equipamento = ?
          FOR UPDATE`,
         [item.id_equipamento]
       );
-
-      if (equipamentos.length === 0) {
-        const erro = new Error(
-          `O equipamento ${item.id_equipamento} não foi encontrado.`
-        );
+      if (!equipamento) {
+        const erro = new Error(`O equipamento ${item.id_equipamento} não foi encontrado.`);
         erro.code = 'EQUIPAMENTO_NAO_ENCONTRADO';
         throw erro;
       }
-
-      const equipamento = equipamentos[0];
-      if (!equipamento.ativo) {
-        const erro = new Error(`O equipamento "${equipamento.nome}" foi baixado.`);
+      if (!equipamento.ativo || equipamento.situacao === 'Baixado') {
+        const erro = new Error(`O equipamento "${equipamento.modelo}" foi baixado.`);
         erro.code = 'EQUIPAMENTO_BAIXADO';
         throw erro;
       }
-      if (
-        ['Em Manutenção', 'Baixado'].includes(equipamento.situacao) ||
-        equipamento.quantidade_disponivel < item.quantidade
-      ) {
+      if (equipamento.situacao !== 'Disponível') {
         const erro = new Error(
-          `Estoque insuficiente para "${equipamento.nome}". Disponível: ${equipamento.quantidade_disponivel}.`
+          `O equipamento "${equipamento.modelo}" não está disponível para locação.`
         );
         erro.code = 'ESTOQUE_INSUFICIENTE';
         throw erro;
       }
-
-      equipamentosBloqueados.push(item);
+      valorLocacaoCentavos += Math.round(Number(equipamento.preco) * 100);
     }
 
     const [locacao] = await conexao.query(
@@ -283,32 +310,31 @@ const registrarRetirada = async (
       [idCliente, idUsuario, dataRetirada, dataPrevistaDevolucao]
     );
 
-    for (const item of equipamentosBloqueados) {
+    for (const item of itensOrdenados) {
       await conexao.query(
         `INSERT INTO locacao_equipamentos
          (id_locacao, id_equipamento, quantidade)
-         VALUES (?, ?, ?)`,
-        [locacao.insertId, item.id_equipamento, item.quantidade]
+         VALUES (?, ?, 1)`,
+        [locacao.insertId, item.id_equipamento]
       );
-
       await conexao.query(
-        `UPDATE equipamentos
-         SET situacao = CASE
-               WHEN quantidade_disponivel = ? THEN 'Locado'
-               ELSE 'Disponível'
-             END,
-             quantidade_disponivel = quantidade_disponivel - ?
-         WHERE id_equipamento = ?`,
-        [item.quantidade, item.quantidade, item.id_equipamento]
+        `UPDATE equipamentos SET situacao = 'Locado' WHERE id_equipamento = ?`,
+        [item.id_equipamento]
       );
-
       await conexao.query(
         `INSERT INTO movimentacoes_equipamentos
          (id_equipamento, id_usuario, id_locacao, tipo, quantidade)
-         VALUES (?, ?, ?, 'Retirada', ?)`,
-        [item.id_equipamento, idUsuario, locacao.insertId, item.quantidade]
+         VALUES (?, ?, ?, 'Retirada', 1)`,
+        [item.id_equipamento, idUsuario, locacao.insertId]
       );
     }
+    await contasPagarService.criarContaAutomatica(conexao, {
+      origem: 'Locação',
+      descricao: `Locação #${locacao.insertId}`,
+      valorCentavos: valorLocacaoCentavos,
+      idLocacao: locacao.insertId,
+      vencimento: dataPrevistaDevolucao
+    });
 
     await conexao.commit();
     return locacao.insertId;
@@ -329,22 +355,36 @@ const atualizarRetirada = async (
   idUsuario
 ) => {
   const conexao = await pool.getConnection();
-
   try {
     await conexao.beginTransaction();
-
-    const [locacoes] = await conexao.query(
-      'SELECT id_locacao, situacao FROM locacoes WHERE id_locacao = ? FOR UPDATE',
+    const [[locacao]] = await conexao.query(
+      `SELECT l.situacao,
+              EXISTS(
+                SELECT 1
+                FROM locacao_equipamentos le
+                WHERE le.id_locacao = l.id_locacao
+                  AND le.data_devolucao IS NOT NULL
+              ) AS possui_devolucao
+       FROM locacoes l
+       WHERE l.id_locacao = ?
+       FOR UPDATE`,
       [idLocacao]
     );
-    if (locacoes.length === 0) {
+    if (!locacao) {
       const erro = new Error('Retirada não encontrada.');
       erro.code = 'RETIRADA_NAO_ENCONTRADA';
       throw erro;
     }
-    if (locacoes[0].situacao !== 'Ativa') {
+    if (locacao.situacao !== 'Ativa') {
       const erro = new Error('Somente retiradas ativas podem ser editadas.');
       erro.code = 'RETIRADA_INATIVA';
+      throw erro;
+    }
+    if (Number(locacao.possui_devolucao) === 1) {
+      const erro = new Error(
+        'Não é possível editar uma locação depois que um equipamento foi devolvido.'
+      );
+      erro.code = 'RETIRADA_COM_DEVOLUCAO';
       throw erro;
     }
 
@@ -358,31 +398,24 @@ const atualizarRetirada = async (
       throw erro;
     }
 
+    itensNovos.forEach(validarUnidade);
     const [itensAtuais] = await conexao.query(
-      `SELECT id_equipamento, quantidade
+      `SELECT id_equipamento
        FROM locacao_equipamentos
        WHERE id_locacao = ?
        ORDER BY id_equipamento`,
       [idLocacao]
     );
-    const atuaisPorId = new Map(
-      itensAtuais.map((item) => [item.id_equipamento, item.quantidade])
-    );
-    const ids = [...new Set([
-      ...itensAtuais.map((item) => item.id_equipamento),
-      ...itensNovos.map((item) => item.id_equipamento)
-    ])].sort((a, b) => a - b);
-    const placeholders = ids.map(() => '?').join(', ');
+    const idsAtuais = new Set(itensAtuais.map((item) => item.id_equipamento));
+    const idsNovos = new Set(itensNovos.map((item) => item.id_equipamento));
+    const ids = [...new Set([...idsAtuais, ...idsNovos])].sort((a, b) => a - b);
     const [equipamentos] = await conexao.query(
-      `SELECT id_equipamento, nome, situacao, quantidade_total, quantidade_disponivel, ativo
+      `SELECT id_equipamento, situacao, ativo
        FROM equipamentos
-       WHERE id_equipamento IN (${placeholders})
+       WHERE id_equipamento IN (${ids.map(() => '?').join(', ')})
        ORDER BY id_equipamento
        FOR UPDATE`,
       ids
-    );
-    const equipamentoPorId = new Map(
-      equipamentos.map((equipamento) => [equipamento.id_equipamento, equipamento])
     );
     if (equipamentos.length !== ids.length) {
       const erro = new Error('Um ou mais equipamentos não foram encontrados.');
@@ -390,42 +423,23 @@ const atualizarRetirada = async (
       throw erro;
     }
 
-    const disponivelAposEstorno = new Map();
-    for (const equipamento of equipamentos) {
-      const quantidadeEstornada = atuaisPorId.get(equipamento.id_equipamento) || 0;
-      const disponivel = equipamento.quantidade_disponivel + quantidadeEstornada;
-      if (disponivel > equipamento.quantidade_total) {
-        const erro = new Error('O estoque atual não permite estornar esta retirada.');
-        erro.code = 'ESTOQUE_INCONSISTENTE';
-        throw erro;
-      }
-      disponivelAposEstorno.set(equipamento.id_equipamento, disponivel);
-    }
-
     for (const item of itensNovos) {
-      const equipamento = equipamentoPorId.get(item.id_equipamento);
-      if (!equipamento.ativo) {
-        const erro = new Error(`O equipamento "${equipamento.nome}" foi baixado.`);
+      const equipamento = equipamentos.find(
+        (atual) => atual.id_equipamento === item.id_equipamento
+      );
+      if (!equipamento.ativo || equipamento.situacao === 'Baixado') {
+        const erro = new Error('Um dos equipamentos selecionados foi baixado.');
         erro.code = 'EQUIPAMENTO_BAIXADO';
         throw erro;
       }
-      const possuiSituacaoLocavel = ['Disponível', 'Locado'].includes(
-        equipamento.situacao
-      );
       if (
-        !possuiSituacaoLocavel ||
-        disponivelAposEstorno.get(item.id_equipamento) < item.quantidade
+        equipamento.situacao !== 'Disponível' &&
+        !(equipamento.situacao === 'Locado' && idsAtuais.has(item.id_equipamento))
       ) {
-        const erro = new Error(
-          `Estoque insuficiente para "${equipamento.nome}". Disponível após o estorno: ${disponivelAposEstorno.get(item.id_equipamento)}.`
-        );
+        const erro = new Error('Um dos equipamentos selecionados não está disponível.');
         erro.code = 'ESTOQUE_INSUFICIENTE';
         throw erro;
       }
-      disponivelAposEstorno.set(
-        item.id_equipamento,
-        disponivelAposEstorno.get(item.id_equipamento) - item.quantidade
-      );
     }
 
     await conexao.query(
@@ -438,45 +452,57 @@ const atualizarRetirada = async (
       'DELETE FROM locacao_equipamentos WHERE id_locacao = ?',
       [idLocacao]
     );
-
     for (const item of itensAtuais) {
       await conexao.query(
         `INSERT INTO movimentacoes_equipamentos
          (id_equipamento, id_usuario, id_locacao, tipo, quantidade)
-         VALUES (?, ?, ?, 'Estorno', ?)`,
-        [item.id_equipamento, idUsuario, idLocacao, item.quantidade]
+         VALUES (?, ?, ?, 'Estorno', 1)`,
+        [item.id_equipamento, idUsuario, idLocacao]
       );
     }
-
     for (const item of itensNovos) {
       await conexao.query(
         `INSERT INTO locacao_equipamentos
          (id_locacao, id_equipamento, quantidade)
-         VALUES (?, ?, ?)`,
-        [idLocacao, item.id_equipamento, item.quantidade]
+         VALUES (?, ?, 1)`,
+        [idLocacao, item.id_equipamento]
       );
       await conexao.query(
         `INSERT INTO movimentacoes_equipamentos
          (id_equipamento, id_usuario, id_locacao, tipo, quantidade)
-         VALUES (?, ?, ?, 'Retirada', ?)`,
-        [item.id_equipamento, idUsuario, idLocacao, item.quantidade]
+         VALUES (?, ?, ?, 'Retirada', 1)`,
+        [item.id_equipamento, idUsuario, idLocacao]
       );
     }
-
     for (const equipamento of equipamentos) {
-      const quantidadeDisponivel = disponivelAposEstorno.get(equipamento.id_equipamento);
-      const situacao = ['Em Manutenção', 'Baixado'].includes(equipamento.situacao)
-        ? equipamento.situacao
-        : quantidadeDisponivel === 0
-          ? 'Locado'
-          : 'Disponível';
+      const situacao = idsNovos.has(equipamento.id_equipamento)
+        ? 'Locado'
+        : equipamento.situacao === 'Locado'
+          ? 'Disponível'
+          : equipamento.situacao;
       await conexao.query(
-        `UPDATE equipamentos
-         SET quantidade_disponivel = ?, situacao = ?
-         WHERE id_equipamento = ?`,
-        [quantidadeDisponivel, situacao, equipamento.id_equipamento]
+        'UPDATE equipamentos SET situacao = ? WHERE id_equipamento = ?',
+        [situacao, equipamento.id_equipamento]
       );
     }
+    const [[{ valorTotal }]] = await conexao.query(
+      `SELECT COALESCE(SUM(m.preco), 0) AS valorTotal
+       FROM locacao_equipamentos le
+       INNER JOIN equipamentos e ON e.id_equipamento = le.id_equipamento
+       INNER JOIN modelos m ON m.id_modelo = e.id_modelo
+       WHERE le.id_locacao = ?`,
+      [idLocacao]
+    );
+    const [[{ cliente }]] = await conexao.query(
+      'SELECT nome AS cliente FROM clientes WHERE id_cliente = ?',
+      [idCliente]
+    );
+    await contasPagarService.atualizarContaLocacao(conexao, {
+      idLocacao,
+      valorCentavos: Math.round(Number(valorTotal) * 100),
+      vencimento: dataPrevistaDevolucao,
+      descricao: `Locação #${idLocacao} — ${cliente}`
+    });
 
     await conexao.commit();
   } catch (error) {
@@ -487,30 +513,189 @@ const atualizarRetirada = async (
   }
 };
 
-const cancelarRetirada = async (idLocacao, idUsuario) => {
+const devolverEquipamentos = async (idLocacao, itens, idUsuario) => {
   const conexao = await pool.getConnection();
-
   try {
     await conexao.beginTransaction();
 
-    const [locacoes] = await conexao.query(
-      'SELECT id_locacao, situacao FROM locacoes WHERE id_locacao = ? FOR UPDATE',
+    const [[locacao]] = await conexao.query(
+      'SELECT situacao FROM locacoes WHERE id_locacao = ? FOR UPDATE',
       [idLocacao]
     );
-    if (locacoes.length === 0) {
-      const erro = new Error('Retirada não encontrada.');
+    if (!locacao) {
+      const erro = new Error('Locação não encontrada.');
       erro.code = 'RETIRADA_NAO_ENCONTRADA';
       throw erro;
     }
-    if (locacoes[0].situacao !== 'Ativa') {
-      const erro = new Error('A retirada já está cancelada.');
+    if (locacao.situacao !== 'Ativa') {
+      const erro = new Error('Somente locações ativas aceitam devoluções.');
       erro.code = 'RETIRADA_INATIVA';
       throw erro;
     }
 
+    const itensOrdenados = [...itens].sort(
+      (a, b) => a.id_equipamento - b.id_equipamento
+    );
+    for (const itemDevolucao of itensOrdenados) {
+      const [[item]] = await conexao.query(
+        `SELECT le.data_devolucao, e.situacao, e.ativo, m.taxa_manutencao
+         FROM locacao_equipamentos le
+         INNER JOIN equipamentos e ON e.id_equipamento = le.id_equipamento
+         INNER JOIN modelos m ON m.id_modelo = e.id_modelo
+         WHERE le.id_locacao = ? AND le.id_equipamento = ?
+         FOR UPDATE`,
+        [idLocacao, itemDevolucao.id_equipamento]
+      );
+      if (!item) {
+        const erro = new Error('O equipamento não pertence a esta locação.');
+        erro.code = 'EQUIPAMENTO_NAO_ASSOCIADO';
+        throw erro;
+      }
+      if (item.data_devolucao) {
+        const erro = new Error('Este equipamento já foi devolvido.');
+        erro.code = 'EQUIPAMENTO_JA_DEVOLVIDO';
+        throw erro;
+      }
+      if (!item.ativo || item.situacao !== 'Locado') {
+        const erro = new Error('A situação atual do equipamento não permite devolução.');
+        erro.code = 'ESTOQUE_INCONSISTENTE';
+        throw erro;
+      }
+
+      const situacaoDevolucao = itemDevolucao.encaminhar_para_manutencao
+        ? 'Em Manutenção'
+        : 'Disponível';
+      await conexao.query(
+        `UPDATE locacao_equipamentos
+         SET data_devolucao = CURRENT_TIMESTAMP,
+             observacao_devolucao = ?,
+             situacao_devolucao = ?
+         WHERE id_locacao = ? AND id_equipamento = ?`,
+        [
+          itemDevolucao.observacao,
+          situacaoDevolucao,
+          idLocacao,
+          itemDevolucao.id_equipamento
+        ]
+      );
+      await conexao.query(
+        'UPDATE equipamentos SET situacao = ? WHERE id_equipamento = ?',
+        [situacaoDevolucao, itemDevolucao.id_equipamento]
+      );
+      if (itemDevolucao.encaminhar_para_manutencao) {
+        const [resultadoManutencao] = await conexao.query(
+          `INSERT INTO manutencoes
+           (id_equipamento, id_locacao, id_usuario, taxa_manutencao, observacao)
+           VALUES (?, ?, ?, ?, ?)`,
+          [
+            itemDevolucao.id_equipamento,
+            idLocacao,
+            idUsuario,
+            item.taxa_manutencao,
+            itemDevolucao.observacao
+          ]
+        );
+        await contasPagarService.criarContaAutomatica(conexao, {
+          origem: 'Manutenção',
+          descricao: `Manutenção #${resultadoManutencao.insertId}`,
+          valorCentavos: Math.round(Number(item.taxa_manutencao) * 100),
+          idManutencao: resultadoManutencao.insertId
+        });
+      }
+      await conexao.query(
+        `INSERT INTO movimentacoes_equipamentos
+         (id_equipamento, id_usuario, id_locacao, tipo, quantidade)
+         VALUES (?, ?, ?, 'Devolução', 1)`,
+        [itemDevolucao.id_equipamento, idUsuario, idLocacao]
+      );
+    }
+
+    const [[{ pendentes }]] = await conexao.query(
+      `SELECT COUNT(*) AS pendentes
+       FROM locacao_equipamentos
+       WHERE id_locacao = ? AND data_devolucao IS NULL`,
+      [idLocacao]
+    );
+    const locacaoConcluida = Number(pendentes) === 0;
+    if (locacaoConcluida) {
+      await conexao.query(
+        `UPDATE locacoes SET situacao = 'Concluída' WHERE id_locacao = ?`,
+        [idLocacao]
+      );
+    }
+
+    await conexao.commit();
+    return {
+      quantidadeDevolvida: itensOrdenados.length,
+      locacaoConcluida
+    };
+  } catch (error) {
+    await conexao.rollback();
+    throw error;
+  } finally {
+    conexao.release();
+  }
+};
+
+const devolverEquipamento = async (
+  idLocacao,
+  idEquipamento,
+  observacao,
+  encaminharParaManutencao,
+  idUsuario
+) => {
+  const resultado = await devolverEquipamentos(
+    idLocacao,
+    [{
+      id_equipamento: idEquipamento,
+      observacao,
+      encaminhar_para_manutencao: encaminharParaManutencao
+    }],
+    idUsuario
+  );
+  return {
+    ...resultado,
+    situacaoDevolucao: encaminharParaManutencao ? 'Em Manutenção' : 'Disponível'
+  };
+};
+
+const cancelarRetirada = async (idLocacao, idUsuario) => {
+  const conexao = await pool.getConnection();
+  try {
+    await conexao.beginTransaction();
+    const [[locacao]] = await conexao.query(
+      `SELECT l.situacao,
+              EXISTS(
+                SELECT 1
+                FROM locacao_equipamentos le
+                WHERE le.id_locacao = l.id_locacao
+                  AND le.data_devolucao IS NOT NULL
+              ) AS possui_devolucao
+       FROM locacoes l
+       WHERE l.id_locacao = ?
+       FOR UPDATE`,
+      [idLocacao]
+    );
+    if (!locacao) {
+      const erro = new Error('Retirada não encontrada.');
+      erro.code = 'RETIRADA_NAO_ENCONTRADA';
+      throw erro;
+    }
+    if (locacao.situacao !== 'Ativa') {
+      const erro = new Error('A retirada já está cancelada.');
+      erro.code = 'RETIRADA_INATIVA';
+      throw erro;
+    }
+    if (Number(locacao.possui_devolucao) === 1) {
+      const erro = new Error(
+        'Não é possível cancelar uma locação depois que um equipamento foi devolvido.'
+      );
+      erro.code = 'RETIRADA_COM_DEVOLUCAO';
+      throw erro;
+    }
+
     const [itens] = await conexao.query(
-      `SELECT le.id_equipamento, le.quantidade,
-              e.situacao, e.quantidade_total, e.quantidade_disponivel
+      `SELECT le.id_equipamento, e.situacao
        FROM locacao_equipamentos le
        INNER JOIN equipamentos e ON e.id_equipamento = le.id_equipamento
        WHERE le.id_locacao = ?
@@ -518,38 +703,27 @@ const cancelarRetirada = async (idLocacao, idUsuario) => {
        FOR UPDATE`,
       [idLocacao]
     );
-
     for (const item of itens) {
-      const disponivel = item.quantidade_disponivel + item.quantidade;
-      if (disponivel > item.quantidade_total) {
-        const erro = new Error('O estoque atual não permite estornar esta retirada.');
-        erro.code = 'ESTOQUE_INCONSISTENTE';
-        throw erro;
+      if (item.situacao === 'Locado') {
+        await conexao.query(
+          `UPDATE equipamentos
+           SET situacao = 'Disponível'
+           WHERE id_equipamento = ?`,
+          [item.id_equipamento]
+        );
       }
-      const situacao = ['Em Manutenção', 'Baixado'].includes(item.situacao)
-        ? item.situacao
-        : 'Disponível';
-      await conexao.query(
-        `UPDATE equipamentos
-         SET quantidade_disponivel = ?, situacao = ?
-         WHERE id_equipamento = ?`,
-        [disponivel, situacao, item.id_equipamento]
-      );
       await conexao.query(
         `INSERT INTO movimentacoes_equipamentos
          (id_equipamento, id_usuario, id_locacao, tipo, quantidade)
-         VALUES (?, ?, ?, 'Estorno', ?)`,
-        [item.id_equipamento, idUsuario, idLocacao, item.quantidade]
+         VALUES (?, ?, ?, 'Estorno', 1)`,
+        [item.id_equipamento, idUsuario, idLocacao]
       );
     }
-
+    await contasPagarService.cancelarContaLocacao(conexao, idLocacao);
     await conexao.query(
-      `UPDATE locacoes
-       SET situacao = 'Cancelada'
-       WHERE id_locacao = ?`,
+      `UPDATE locacoes SET situacao = 'Cancelada' WHERE id_locacao = ?`,
       [idLocacao]
     );
-
     await conexao.commit();
   } catch (error) {
     await conexao.rollback();
@@ -569,24 +743,37 @@ const listarRetiradas = async () => {
       l.data_retirada,
       l.data_prevista_devolucao,
       l.situacao,
+      EXISTS(
+        SELECT 1
+        FROM locacao_equipamentos le
+        WHERE le.id_locacao = l.id_locacao
+          AND le.data_devolucao IS NOT NULL
+      ) AS possui_devolucao,
       (
         SELECT JSON_ARRAYAGG(JSON_OBJECT(
           'id_equipamento', le.id_equipamento,
-          'nome', e.nome,
-          'quantidade', le.quantidade
+          'nome', m.nome,
+          'numero_serie', e.numero_serie,
+          'taxa_manutencao', m.taxa_manutencao,
+          'quantidade', 1,
+          'data_devolucao', le.data_devolucao,
+          'observacao_devolucao', le.observacao_devolucao,
+          'situacao_devolucao', le.situacao_devolucao
         ))
         FROM locacao_equipamentos le
         INNER JOIN equipamentos e ON e.id_equipamento = le.id_equipamento
+        INNER JOIN modelos m ON m.id_modelo = e.id_modelo
         WHERE le.id_locacao = l.id_locacao
       ) AS itens,
       (
         SELECT GROUP_CONCAT(
-          CONCAT(e.nome, ' (', le.quantidade, ')')
-          ORDER BY e.nome
+          CONCAT(m.nome, ' (', e.numero_serie, ')')
+          ORDER BY m.nome, e.numero_serie
           SEPARATOR ', '
         )
         FROM locacao_equipamentos le
         INNER JOIN equipamentos e ON e.id_equipamento = le.id_equipamento
+        INNER JOIN modelos m ON m.id_modelo = e.id_modelo
         WHERE le.id_locacao = l.id_locacao
       ) AS equipamentos
     FROM locacoes l
@@ -594,18 +781,21 @@ const listarRetiradas = async () => {
     INNER JOIN usuarios u ON u.id_usuario = l.id_usuario
     ORDER BY l.id_locacao DESC
   `);
-
   return retiradas;
 };
 
 module.exports = {
   listarEquipamentos,
+  listarManutencoes,
   cadastrarEquipamento,
   registrarEntrada,
   registrarRetirada,
   atualizarRetirada,
+  devolverEquipamento,
+  devolverEquipamentos,
   cancelarRetirada,
   listarRetiradas,
   atualizarEquipamento,
+  atualizarSituacaoEquipamento,
   excluirEquipamento
 };

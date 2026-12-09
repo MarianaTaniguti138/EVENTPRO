@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
+import Mensagem from '../components/Mensagem';
+import Modal from '../components/Modal';
 import { apiFetch } from '../utils/api';
+import { formatarCpfCnpj, formatarTelefone, normalizarEmail } from '../utils/mascaras';
+import './Equipamentos.css';
 import './Clientes.css';
+
+const API = 'http://localhost:3000/api/clientes';
 
 function Clientes() {
   const [clientes, setClientes] = useState([]);
@@ -14,219 +20,311 @@ function Clientes() {
   const [email, setEmail] = useState('');
   const [endereco, setEndereco] = useState('');
   const [mensagem, setMensagem] = useState('');
+  const [erro, setErro] = useState('');
+  const [carregando, setCarregando] = useState(false);
+  const [carregandoLista, setCarregandoLista] = useState(true);
+  const [modalFormularioAberto, setModalFormularioAberto] = useState(false);
 
-  useEffect(() => {
-    apiFetch('http://localhost:3000/api/clientes')
-      .then((resposta) => {
-        if (!resposta.ok) {
-          throw new Error('Erro ao carregar clientes.');
-        }
-        return resposta.json();
-      })
-      .then((dados) => setClientes(dados))
-      .catch(() => {
-        setMensagem('Erro ao carregar clientes.');
-      });
+  const carregarClientes = useCallback(async () => {
+    setCarregandoLista(true);
+    try {
+      const resposta = await apiFetch(API);
+      const dados = await resposta.json();
+      if (!resposta.ok) {
+        throw new Error(dados.mensagem || 'Erro ao carregar clientes.');
+      }
+      if (!Array.isArray(dados)) {
+        throw new Error('A resposta do servidor para os clientes é inválida.');
+      }
+      setClientes(dados);
+      setErro('');
+    } finally {
+      setCarregandoLista(false);
+    }
   }, []);
 
-  const cadastrarCliente = async (e) => {
-    e.preventDefault();
-    setMensagem('');
+  useEffect(() => {
+    let ativo = true;
 
+    async function carregar() {
+      try {
+        await carregarClientes();
+      } catch (error) {
+        if (ativo) setErro(error.message);
+      }
+    }
+
+    carregar();
+    return () => {
+      ativo = false;
+    };
+  }, [carregarClientes]);
+
+  function limparFormulario() {
+    setEditandoId(null);
+    setNome('');
+    setCpfCnpj('');
+    setTelefone('');
+    setEmail('');
+    setEndereco('');
+  }
+
+  function abrirFormulario() {
+    limparFormulario();
+    setMensagem('');
+    setErro('');
+    setModalFormularioAberto(true);
+  }
+
+  function fecharFormulario() {
+    limparFormulario();
+    setErro('');
+    setModalFormularioAberto(false);
+  }
+
+  async function cadastrarCliente(event) {
+    event.preventDefault();
+    setMensagem('');
+    setErro('');
+    setCarregando(true);
+
+    const editando = editandoId !== null;
     try {
       const resposta = await apiFetch(
-        editandoId === null
-          ? 'http://localhost:3000/api/clientes'
-          : `http://localhost:3000/api/clientes/${editandoId}`,
+        editando ? `${API}/${editandoId}` : API,
         {
-        method: editandoId === null ? 'POST' : 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          nome,
-          cpf_cnpj: cpfCnpj,
-          telefone,
-          email,
-          endereco
-        })
+          method: editando ? 'PUT' : 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            nome,
+            cpf_cnpj: cpfCnpj,
+            telefone,
+            email,
+            endereco
+          })
         }
       );
-
       const dados = await resposta.json();
-
       if (!resposta.ok) {
-        setMensagem(dados.mensagem || 'Erro ao salvar cliente.');
-        return;
+        throw new Error(dados.mensagem || 'Erro ao salvar cliente.');
       }
 
-      setMensagem(editandoId === null
-        ? 'Cliente cadastrado com sucesso!'
-        : 'Cliente atualizado com sucesso!');
-      setEditandoId(null);
-      setNome('');
-      setCpfCnpj('');
-      setTelefone('');
-      setEmail('');
-      setEndereco('');
+      setMensagem(editando
+        ? 'Cliente atualizado com sucesso!'
+        : 'Cliente cadastrado com sucesso!');
+      limparFormulario();
+      setModalFormularioAberto(false);
 
-      const novaResposta = await apiFetch(
-        'http://localhost:3000/api/clientes'
-      );
-
-      if (!novaResposta.ok) {
-        throw new Error('Erro ao atualizar clientes.');
+      try {
+        await carregarClientes();
+      } catch (error) {
+        setErro(error.message);
       }
-
-      const novosClientes = await novaResposta.json();
-      setClientes(novosClientes);
-
-    } catch {
-      setMensagem('Erro ao conectar com o servidor.');
+    } catch (error) {
+      setErro(error.message || 'Erro ao conectar com o servidor.');
+    } finally {
+      setCarregando(false);
     }
-  };
+  }
 
   function editarCliente(cliente) {
     setEditandoId(cliente.id_cliente);
     setNome(cliente.nome);
-    setCpfCnpj(cliente.cpf_cnpj);
-    setTelefone(cliente.telefone || '');
-    setEmail(cliente.email || '');
+    setCpfCnpj(formatarCpfCnpj(cliente.cpf_cnpj));
+    setTelefone(formatarTelefone(cliente.telefone));
+    setEmail(normalizarEmail(cliente.email));
     setEndereco(cliente.endereco || '');
     setMensagem('');
+    setErro('');
+    setModalFormularioAberto(true);
   }
 
   async function excluirCliente(cliente) {
     if (!window.confirm(`Deseja excluir o cliente "${cliente.nome}"?`)) return;
 
+    setMensagem('');
+    setErro('');
     try {
-      const resposta = await apiFetch(
-        `http://localhost:3000/api/clientes/${cliente.id_cliente}`,
-        { method: 'DELETE' }
-      );
+      const resposta = await apiFetch(`${API}/${cliente.id_cliente}`, {
+        method: 'DELETE'
+      });
       const dados = await resposta.json();
-      if (!resposta.ok) throw new Error(dados.mensagem || 'Erro ao excluir cliente.');
+      if (!resposta.ok) {
+        throw new Error(dados.mensagem || 'Erro ao excluir cliente.');
+      }
       setClientes((atuais) => atuais.filter(
         (item) => item.id_cliente !== cliente.id_cliente
       ));
       setMensagem(dados.mensagem || 'Cliente excluído com sucesso!');
-      if (editandoId === cliente.id_cliente) {
-        setEditandoId(null);
-        setNome('');
-        setCpfCnpj('');
-        setTelefone('');
-        setEmail('');
-        setEndereco('');
-      }
+      if (editandoId === cliente.id_cliente) fecharFormulario();
     } catch (error) {
-      setMensagem(error.message);
+      setErro(error.message || 'Erro ao conectar com o servidor.');
     }
   }
 
   return (
-    <div className="clientes-container">
-      <h1>Gerenciar Clientes</h1>
+    <main className="equipamentos-container clientes-container">
+      <header className="equipamentos-cabecalho">
+        <h1>Gerenciar clientes</h1>
+        <p>Cadastre e consulte os clientes do EVENTPRO.</p>
+      </header>
 
-      <form onSubmit={cadastrarCliente}>
-        <input
-          type="text"
-          placeholder="Nome do cliente"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          required
-        />
-
-        <input
-          type="email"
-          placeholder="E-mail (opcional)"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-
-        <input
-          type="text"
-          placeholder="Endereço (opcional)"
-          value={endereco}
-          onChange={(e) => setEndereco(e.target.value)}
-        />
-
-        <input
-          type="text"
-          placeholder="CPF ou CNPJ"
-          value={cpfCnpj}
-          onChange={(e) => setCpfCnpj(e.target.value)}
-          required
-        />
-
-        <input
-          type="text"
-          placeholder="Telefone"
-          value={telefone}
-          onChange={(e) => setTelefone(e.target.value)}
-        />
-
-        <button type="submit">
-          {editandoId === null ? 'Cadastrar Cliente' : 'Salvar alterações'}
+      <div className="equipamentos-acoes">
+        <button type="button" onClick={abrirFormulario}>
+          Cadastrar cliente
         </button>
-        {editandoId !== null && (
-          <button type="button" onClick={() => {
-            setEditandoId(null);
-            setNome('');
-            setCpfCnpj('');
-            setTelefone('');
-            setEmail('');
-            setEndereco('');
-          }}>
-            Cancelar edição
-          </button>
-        )}
-      </form>
+      </div>
 
-      {mensagem && (
-        <p className="clientes-mensagem">
-          {mensagem}
-        </p>
+      {!modalFormularioAberto && <Mensagem mensagem={mensagem} erro={erro} />}
+
+      <section className="equipamentos-lista clientes-lista">
+        <div className="secao-cabecalho">
+          <h2>Clientes cadastrados</h2>
+          <p>Consulte, edite ou exclua clientes existentes.</p>
+        </div>
+
+        {carregandoLista ? (
+          <p>Carregando clientes...</p>
+        ) : erro && clientes.length === 0 ? null : clientes.length === 0 ? (
+          <div className="lista-vazia">
+            <p>Nenhum cliente cadastrado.</p>
+          </div>
+        ) : (
+          <div className="tabela-responsiva">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>CPF/CNPJ</th>
+                  <th>Telefone</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {clientes.map((cliente) => (
+                  <tr key={cliente.id_cliente}>
+                    <td>{cliente.nome}</td>
+                    <td>{cliente.cpf_cnpj}</td>
+                    <td>{cliente.telefone || '-'}</td>
+                    <td>
+                      <div className="acoes-tabela">
+                        <AcaoTabela
+                          tipo="visualizar"
+                          aoClicar={() => setClienteVisualizado(cliente)}
+                        />
+                        <AcaoTabela
+                          tipo="editar"
+                          aoClicar={() => editarCliente(cliente)}
+                        />
+                        <AcaoTabela
+                          tipo="excluir"
+                          aoClicar={() => excluirCliente(cliente)}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {modalFormularioAberto && (
+        <Modal
+          titulo={editandoId === null ? 'Cadastrar cliente' : 'Editar cliente'}
+          aoFechar={fecharFormulario}
+        >
+          <section className="equipamentos-formulario clientes-formulario">
+            <div className="secao-cabecalho">
+              <h2>{editandoId === null ? 'Cadastrar cliente' : 'Editar cliente'}</h2>
+              <p>Informe os dados do cliente.</p>
+            </div>
+
+            <form onSubmit={cadastrarCliente}>
+              <div className="campo">
+                <label htmlFor="cliente-nome">Nome</label>
+                <input
+                  id="cliente-nome"
+                  type="text"
+                  value={nome}
+                  onChange={(event) => setNome(event.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="cliente-cpf-cnpj">CPF/CNPJ</label>
+                <input
+                  id="cliente-cpf-cnpj"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={18}
+                  value={cpfCnpj}
+                  onChange={(event) => setCpfCnpj(formatarCpfCnpj(event.target.value))}
+                  required
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="cliente-telefone">Telefone</label>
+                <input
+                  id="cliente-telefone"
+                  type="tel"
+                  inputMode="tel"
+                  maxLength={15}
+                  value={telefone}
+                  onChange={(event) => setTelefone(formatarTelefone(event.target.value))}
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="cliente-email">E-mail (opcional)</label>
+                <input
+                  id="cliente-email"
+                  type="email"
+                  maxLength={254}
+                  value={email}
+                  onChange={(event) => setEmail(normalizarEmail(event.target.value))}
+                />
+              </div>
+
+              <div className="campo campo-endereco">
+                <label htmlFor="cliente-endereco">Endereço (opcional)</label>
+                <input
+                  id="cliente-endereco"
+                  type="text"
+                  value={endereco}
+                  onChange={(event) => setEndereco(event.target.value)}
+                />
+              </div>
+
+              <div className="formulario-acoes">
+                <button type="submit" disabled={carregando}>
+                  {carregando
+                    ? 'Salvando...'
+                    : editandoId === null
+                      ? 'Cadastrar cliente'
+                      : 'Salvar alterações'}
+                </button>
+                <button
+                  type="button"
+                  className="botao-secundario"
+                  onClick={fecharFormulario}
+                  disabled={carregando}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+
+            <Mensagem erro={erro} />
+          </section>
+        </Modal>
       )}
 
-      <h2>Clientes cadastrados</h2>
-
-      <div className="clientes-tabela-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>CPF/CNPJ</th>
-              <th>Telefone</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {clientes.map((cliente) => (
-              <tr key={cliente.id_cliente}>
-                <td>{cliente.nome}</td>
-                <td>{cliente.cpf_cnpj}</td>
-                <td>{cliente.telefone || '-'}</td>
-                <td>
-                  <div className="acoes-tabela">
-                    <AcaoTabela tipo="visualizar" aoClicar={() => setClienteVisualizado(cliente)} />
-                    <AcaoTabela tipo="editar" aoClicar={() => editarCliente(cliente)} />
-                    <AcaoTabela tipo="excluir" aoClicar={() => excluirCliente(cliente)} />
-                  </div>
-                </td>
-              </tr>
-            ))}
-
-            {clientes.length === 0 && (
-              <tr>
-                <td colSpan="4">
-                  Nenhum cliente cadastrado.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
       {clienteVisualizado && (
         <DetalhesRegistro
           titulo="Detalhes do cliente"
@@ -240,7 +338,7 @@ function Clientes() {
           ]}
         />
       )}
-    </div>
+    </main>
   );
 }
 

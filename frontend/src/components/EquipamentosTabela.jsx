@@ -1,21 +1,40 @@
-
 import AcaoTabela from './AcaoTabela';
 
-function EquipamentosTabela({
-  equipamentos,
-  aoVisualizar,
-  aoEditar,
-  aoExcluir,
-  podeEditar = false
-}) {
+function agruparPorModelo(equipamentos) {
+  const porModelo = new Map();
+
+  for (const equipamento of equipamentos) {
+    let modelo = porModelo.get(equipamento.id_modelo);
+    if (!modelo) {
+      modelo = {
+        id_modelo: equipamento.id_modelo,
+        nome: equipamento.modelo,
+        locados: 0,
+        livres: 0,
+        manutencao: 0
+      };
+      porModelo.set(equipamento.id_modelo, modelo);
+    }
+
+    if (equipamento.situacao === 'Locado') modelo.locados += 1;
+    if (equipamento.situacao === 'Disponível') modelo.livres += 1;
+    if (equipamento.situacao === 'Em Manutenção') modelo.manutencao += 1;
+  }
+
+  return [...porModelo.values()].sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
+function EquipamentosTabela({ equipamentos, aoAbrirModelo }) {
+  const modelos = agruparPorModelo(equipamentos);
+
   return (
     <section className="equipamentos-lista">
       <div className="secao-cabecalho">
         <h2>Equipamentos cadastrados</h2>
-        <p>Consulte os equipamentos registrados no sistema.</p>
+        <p>Consulte as quantidades por modelo e abra um modelo para ver suas unidades.</p>
       </div>
 
-      {equipamentos.length === 0 ? (
+      {modelos.length === 0 ? (
         <div className="lista-vazia">
           <p>Nenhum equipamento cadastrado.</p>
         </div>
@@ -24,47 +43,29 @@ function EquipamentosTabela({
           <table>
             <thead>
               <tr>
-                <th>Código</th>
-                <th>Descrição</th>
-                <th>Categoria</th>
-                <th>Em estoque</th>
-                <th>Disponíveis</th>
-                <th>Estado</th>
+                <th>Modelo</th>
+                <th>Locados</th>
+                <th>Livres</th>
+                <th>Em manutenção</th>
                 <th>Ações</th>
               </tr>
             </thead>
-
             <tbody>
-              {equipamentos.map((equipamento) => (
-                <tr key={equipamento.id_equipamento}>
-                  <td>{equipamento.id_equipamento}</td>
-                  <td>{equipamento.nome}</td>
-                  <td>{equipamento.categoria}</td>
-                  <td>{equipamento.quantidade_total}</td>
-                  <td>{equipamento.quantidade_disponivel}</td>
+              {modelos.map((modelo) => (
+                <tr key={modelo.id_modelo}>
                   <td>
-                    <span className="situacao-etiqueta">
-                      {equipamento.situacao}
-                    </span>
+                    {modelo.nome}
                   </td>
+                  <td>{modelo.locados}</td>
+                  <td>{modelo.livres}</td>
+                  <td>{modelo.manutencao}</td>
                   <td>
                     <div className="acoes-tabela">
                       <AcaoTabela
                         tipo="visualizar"
-                        aoClicar={() => aoVisualizar(equipamento)}
+                        rotulo="Ver equipamentos"
+                        aoClicar={() => aoAbrirModelo(modelo)}
                       />
-                      {podeEditar && (
-                        <>
-                          <AcaoTabela
-                            tipo="editar"
-                            aoClicar={() => aoEditar(equipamento)}
-                          />
-                          <AcaoTabela
-                            tipo="excluir"
-                            aoClicar={() => aoExcluir(equipamento)}
-                          />
-                        </>
-                      )}
                     </div>
                   </td>
                 </tr>

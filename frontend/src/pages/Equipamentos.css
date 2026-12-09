@@ -48,28 +48,6 @@
   background: #174d82;
 }
 
-.modal-equipamento {
-  position: fixed;
-  width: min(760px, calc(100vw - 32px));
-  max-width: none;
-  max-height: calc(100vh - 32px);
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  background: transparent;
-}
-
-.modal-equipamento::backdrop {
-  background: rgba(15, 30, 48, 0.62);
-  backdrop-filter: blur(2px);
-}
-
-.modal-equipamento .equipamentos-formulario {
-  max-height: calc(100vh - 32px);
-  margin: 0;
-  overflow-y: auto;
-}
-
 .modal-fechar {
   position: absolute;
   z-index: 1;
@@ -135,16 +113,23 @@
   grid-column: 1 / -1;
 }
 
+.equipamentos-formulario .campo-observacao {
+  grid-column: 1 / -1;
+}
+
 .equipamentos-formulario label {
+  margin: 0;
   color: #34445a;
   font-size: 14px;
   font-weight: 600;
 }
 
 .equipamentos-formulario input,
-.equipamentos-formulario select {
+.equipamentos-formulario select,
+.equipamentos-formulario textarea {
   width: 100%;
   min-height: 44px;
+  margin: 0;
   padding: 10px 12px;
   border: 1px solid #d5dce5;
   border-radius: 7px;
@@ -156,7 +141,8 @@
 }
 
 .equipamentos-formulario input:focus,
-.equipamentos-formulario select:focus {
+.equipamentos-formulario select:focus,
+.equipamentos-formulario textarea:focus {
   border-color: #2878c7;
   box-shadow: 0 0 0 3px rgba(40, 120, 199, 0.12);
 }
@@ -183,6 +169,7 @@
   width: auto;
   min-width: 165px;
   min-height: 42px;
+  margin: 0;
   padding: 10px 20px;
   border: none;
   border-radius: 7px;
@@ -207,6 +194,19 @@
   background: #dfe6ee;
 }
 
+.equipamentos-formulario .formulario-acoes button.botao-secundario {
+  background: #edf1f5;
+  color: #43536a;
+}
+
+.equipamentos-formulario .formulario-acoes button.botao-secundario:hover:not(:disabled) {
+  background: #dfe6ee;
+}
+
+.equipamentos-formulario .formulario-acoes button + button {
+  margin-left: 0;
+}
+
 .formulario-acoes button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -227,16 +227,111 @@
 
 .retirada-item {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(130px, 1fr) auto;
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 14px;
   padding: 14px;
   border: 1px solid #e5eaf0;
   border-radius: 8px;
 }
 
-.retirada-item .campo:first-child {
+.retirada-adicionar-modelo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+}
+
+.retirada-adicionar-modelo .campo {
   grid-column: auto;
+}
+
+.retirada-item-detalhes h4 {
+  margin: 0 0 5px;
+  color: #34445a;
+  font-size: 15px;
+}
+
+.retirada-item-detalhes p {
+  margin: 0;
+  color: #43536a;
+  font-size: 13px;
+}
+
+.retirada-controle-quantidade {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.retirada-controle-quantidade button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #c9d6e4;
+  border-radius: 50%;
+  background: #f2f6fa;
+  color: #174d82;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.retirada-controle-quantidade button:disabled,
+.retirada-adicionar-modelo button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.retirada-controle-quantidade span {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.retirada-carrinho-vazio {
+  margin: 0;
+  color: #65758b;
+  font-size: 14px;
+}
+
+.retirada-resumo-valores {
+  grid-column: 1 / -1;
+  padding: 16px;
+  border: 1px solid #d5dce5;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.retirada-resumo-valores h3 {
+  margin: 0 0 12px;
+  color: #34445a;
+  font-size: 15px;
+}
+
+.retirada-resumo-valores ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 12px;
+  list-style: none;
+}
+
+.retirada-resumo-valores li,
+.retirada-valor-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  color: #34445a;
+  font-size: 14px;
+}
+
+.retirada-valor-total {
+  padding-top: 12px;
+  border-top: 1px solid #d5dce5;
+  font-size: 16px;
 }
 
 .botao-adicionar-item,
@@ -309,6 +404,15 @@
   text-align: center;
 }
 
+.manutencao-total {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #edf4fb;
+  color: #173c60;
+  font-weight: 700;
+}
+
 /* Mensagens */
 .mensagem-sucesso,
 .mensagem-erro {
@@ -353,12 +457,20 @@
     grid-column: auto;
   }
 
+  .retirada-resumo-valores {
+    grid-column: auto;
+  }
+
   .retirada-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .retirada-adicionar-modelo {
     grid-template-columns: 1fr;
   }
 
-  .retirada-item .campo:first-child {
-    grid-column: auto;
+  .retirada-adicionar-modelo .botao-adicionar-item {
+    width: 100%;
   }
 
   .formulario-acoes {
@@ -372,10 +484,6 @@
 
   .equipamentos-cabecalho h1 {
     font-size: 25px;
-  }
-
-  .modal-equipamento .equipamentos-formulario {
-    padding: 18px;
   }
 
   .modal-fechar {

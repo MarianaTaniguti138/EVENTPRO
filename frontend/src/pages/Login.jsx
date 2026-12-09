@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { normalizarEmail } from '../utils/mascaras';
 import './Login.css';
 
 const API = 'http://localhost:3000/api/auth/login';
@@ -56,8 +57,9 @@ function Login({ aoEntrar }) {
           <input
             id="email"
             type="email"
+            maxLength={254}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => setEmail(normalizarEmail(event.target.value))}
             required
           />
 

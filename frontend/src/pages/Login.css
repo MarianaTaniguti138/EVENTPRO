@@ -46,7 +46,7 @@
 }
 
 .login-formulario label {
-  margin-top: 8px;
+  margin-top: 4px;
   color: #334155;
   font-size: 14px;
   font-weight: 600;
@@ -54,30 +54,32 @@
 
 .login-formulario input {
   width: 100%;
-  padding: 14px 15px;
-  border: 1px solid #d5deea;
-  border-radius: 8px;
-  background: #f8fafc;
-  color: #1e293b;
-  font-size: 15px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d5dce5;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #263449;
+  font-size: 14px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .login-formulario input:focus {
-  border-color: #2878c8;
-  box-shadow: 0 0 0 3px rgba(40, 120, 200, 0.12);
+  border-color: #2878c7;
+  box-shadow: 0 0 0 3px rgba(40, 120, 199, 0.12);
 }
 
 .login-formulario button {
   width: 100%;
   margin-top: 22px;
-  padding: 14px;
+  min-height: 42px;
+  padding: 10px 20px;
   border: none;
-  border-radius: 8px;
-  background: #2468a8;
+  border-radius: 7px;
+  background: #2169ad;
   color: #ffffff;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s;
@@ -94,7 +96,16 @@
 
 .login-formulario .erro {
   margin-top: 18px;
-  color: #c0392b;
+  padding: 13px 16px;
+  border-radius: 7px;
+  background: #fdecec;
+  color: #b42318;
   text-align: center;
   font-size: 14px;
+}
+
+@media (max-width: 500px) {
+  .login-formulario {
+    padding: 36px 24px;
+  }
 }

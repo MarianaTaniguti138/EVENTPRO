@@ -1,82 +1,26 @@
-
-/* CONTAINER PRINCIPAL */
 .categorias-container {
-  max-width: 1150px;
+  width: min(1100px, 92%);
   margin: 45px auto;
-  padding: 30px;
-  color: #263449;
-  font-family: Arial, sans-serif;
-}
-
-.categorias-container h1 {
-  color: #263449 !important;
-  font-size: 36px;
-  font-weight: 700;
-  text-align: center;
-  margin-bottom: 10px;
-}
-
-.categorias-container > p {
-  color: #64748b !important;
-  text-align: center;
-  margin-bottom: 35px;
-  font-size: 15px;
-}
-
-/* CARTÕES */
-.categorias-formulario,
-.categorias-lista {
-  background: #ffffff;
-  padding: 30px;
-  margin-bottom: 28px;
-  border-radius: 14px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.10);
-}
-
-/* TÍTULOS */
-.categorias-formulario h2,
-.categorias-lista h2 {
-  color: #1e293b;
-  text-align: center;
-  font-size: 22px;
-  font-weight: 600;
-  margin: 0 0 25px;
-}
-
-/* FORMULÁRIO */
-.categorias-formulario form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .categorias-formulario label {
-  color: #334155;
+  color: #34445a;
   font-size: 14px;
   font-weight: 600;
-  margin-top: 5px;
 }
 
-/* CAMPOS */
 .categorias-formulario input,
 .categorias-formulario textarea {
   width: 100%;
-  box-sizing: border-box;
-  padding: 13px 15px;
-  background: #f8fafc;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 15px;
-  font-family: Arial, sans-serif;
-  outline: none;
-}
-
-.categorias-formulario input:focus,
-.categorias-formulario textarea:focus {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d5dce5;
+  border-radius: 7px;
   background: #ffffff;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
+  color: #263449;
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
 }
 
 .categorias-formulario textarea {
@@ -84,33 +28,12 @@
   resize: vertical;
 }
 
-/* BOTÕES */
-.categorias-container button {
-  padding: 12px 20px;
-  border: none;
-  border-radius: 8px;
-  background: #2563eb;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.2s ease;
+.categorias-formulario input:focus,
+.categorias-formulario textarea:focus {
+  border-color: #2878c7;
+  box-shadow: 0 0 0 3px rgba(40, 120, 199, 0.12);
 }
 
-.categorias-formulario form button {
-  margin-top: 12px;
-}
-
-.categorias-container button:hover:not(:disabled) {
-  background: #1d4ed8;
-}
-
-.categorias-container button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* TABELA */
 .categorias-lista {
   overflow-x: auto;
 }
@@ -118,62 +41,52 @@
 .categorias-lista table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 15px;
-  min-width: 500px;
 }
 
 .categorias-lista th,
 .categorias-lista td {
-  padding: 15px 13px;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 15px 14px;
+  border-bottom: 1px solid #edf0f4;
   text-align: left;
   font-size: 14px;
 }
 
 .categorias-lista th {
-  background: #eff4fa;
-  color: #334155;
+  background: #f2f6fa;
+  color: #43536a;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .categorias-lista td {
-  color: #475569;
+  color: #34445a;
 }
 
 .categorias-lista tbody tr:hover {
   background: #f8fafc;
 }
 
-/* MENSAGENS */
-.categorias-container .sucesso {
-  color: #166534;
-  background: #dcfce7;
-  padding: 13px;
-  border-radius: 8px;
+.categorias-container .sucesso,
+.categorias-container .erro {
+  padding: 13px 16px;
+  border-radius: 7px;
+  font-size: 14px;
   text-align: center;
+}
+
+.categorias-container .sucesso {
+  background: #e7f4ec;
+  color: #267448;
 }
 
 .categorias-container .erro {
-  color: #b91c1c;
-  background: #fee2e2;
-  padding: 13px;
-  border-radius: 8px;
-  text-align: center;
+  background: #fdecec;
+  color: #b42318;
 }
 
-/* RESPONSIVIDADE */
-@media (max-width: 768px) {
+@media (max-width: 650px) {
   .categorias-container {
-    margin: 20px auto;
-    padding: 15px;
-  }
-
-  .categorias-container h1 {
-    font-size: 28px;
-  }
-
-  .categorias-formulario,
-  .categorias-lista {
-    padding: 20px 15px;
+    width: 94%;
+    margin: 25px auto;
   }
 }

@@ -10,8 +10,10 @@ const funcionariosRoutes = require('./routes/funcionarioRoutes');
 const clientesRoutes = require('./routes/clienteRoutes');
 const fornecedoresRoutes = require('./routes/fornecedorRoutes');
 const categoriasRoutes = require('./routes/categoriaRoutes');
+const modelosRoutes = require('./routes/modeloRoutes');
 const authRoutes = require('./routes/authRoutes');
 const equipamentosRoutes = require('./routes/equipamentoRoutes');
+const contasPagarRoutes = require('./routes/contasPagarRoutes');
 
 // Middleware de autenticação
 const autenticarToken = require('./middleware/authMiddleware');
@@ -41,6 +43,8 @@ app.use('/api/funcionarios', funcionariosRoutes);
 app.use('/api/clientes', clientesRoutes);
 app.use('/api/fornecedores', fornecedoresRoutes);
 app.use('/api/categorias', categoriasRoutes);
+app.use('/api/modelos', modelosRoutes);
+app.use('/api/contas-pagar', contasPagarRoutes);
 
 app.use('/api/equipamentos', equipamentosRoutes);
 

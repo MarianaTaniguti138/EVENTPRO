@@ -90,7 +90,7 @@ const excluirCategoria = async (req, res) => {
   } catch (error) {
     if (error.code === 'ER_ROW_IS_REFERENCED_2' || error.code === 'ER_ROW_IS_REFERENCED') {
       return res.status(409).json({
-        mensagem: 'Não é possível excluir uma categoria que possui equipamentos vinculados.'
+        mensagem: 'Não é possível excluir uma categoria que possui modelos vinculados.'
       });
     }
 

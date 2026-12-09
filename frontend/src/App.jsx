@@ -1,5 +1,13 @@
 import { useCallback, useState } from 'react';
-import { Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
+import {
+  Navigate,
+  NavLink,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate
+} from 'react-router-dom';
 import './App.css';
 
 import Login from './pages/Login';
@@ -8,19 +16,27 @@ import Funcionarios from './pages/Funcionarios';
 import Clientes from './pages/Clientes';
 import Fornecedores from './pages/Fornecedores';
 import Categorias from './pages/Categorias';
+import Modelos from './pages/Modelos';
 import Equipamentos from './pages/Equipamentos';
+import Locacoes from './pages/Locacoes';
+import Manutencoes from './pages/Manutencoes';
+import ContasPagar from './pages/ContasPagar';
 
 const paginasPermitidas = {
   Administrador: [
     'usuarios',
     'funcionarios',
     'clientes',
+    'contas-pagar',
     'fornecedores',
     'categorias',
-    'equipamentos'
+    'modelos',
+    'equipamentos',
+    'manutencoes',
+    'locacoes'
   ],
-  Atendimento: ['equipamentos'],
-  Logística: ['equipamentos']
+  Atendimento: ['equipamentos', 'locacoes'],
+  Logística: ['equipamentos', 'manutencoes']
 };
 
 const opcoes = [
@@ -28,14 +44,16 @@ const opcoes = [
   { id: 'funcionarios', nome: 'Funcionários' },
   { id: 'clientes', nome: 'Clientes' },
   { id: 'fornecedores', nome: 'Fornecedores' },
-  { id: 'categorias', nome: 'Categorias' },
-  { id: 'equipamentos', nome: 'Equipamentos' }
+  { id: 'equipamentos', nome: 'Equipamentos' },
+  { id: 'locacoes', nome: 'Locações' }
 ];
 
 function paginaInicial(usuario) {
   if (!usuario) return '/login';
 
-  return usuario.nivel_acesso === 'Administrador' ? '/usuarios' : '/equipamentos';
+  if (usuario.nivel_acesso === 'Administrador') return '/usuarios';
+  if (usuario.nivel_acesso === 'Atendimento') return '/locacoes';
+  return '/equipamentos';
 }
 
 function AcessoNegado() {
@@ -55,6 +73,7 @@ function PaginaProtegida({ usuario, pagina, children }) {
 
 function Layout({ usuario, sair }) {
   const permitidas = paginasPermitidas[usuario.nivel_acesso] || [];
+  const location = useLocation();
 
   return (
     <main className="app-container">
@@ -82,6 +101,29 @@ function Layout({ usuario, sair }) {
             </NavLink>
           ))}
       </nav>
+
+      {location.pathname.startsWith('/equipamentos') && (
+        <nav className="app-submenu" aria-label="Seções de equipamentos">
+          <NavLink to="/equipamentos" end>Equipamentos</NavLink>
+          {permitidas.includes('categorias') && (
+            <NavLink to="/equipamentos/categorias">Categorias</NavLink>
+          )}
+          {permitidas.includes('modelos') && (
+            <NavLink to="/equipamentos/modelos">Modelos</NavLink>
+          )}
+          {permitidas.includes('manutencoes') && (
+            <NavLink to="/equipamentos/manutencoes">Manutenções</NavLink>
+          )}
+        </nav>
+      )}
+      {location.pathname.startsWith('/clientes') && (
+        <nav className="app-submenu" aria-label="Seções de clientes">
+          <NavLink to="/clientes" end>Clientes</NavLink>
+          {permitidas.includes('contas-pagar') && (
+            <NavLink to="/clientes/contas-a-pagar">Contas a pagar</NavLink>
+          )}
+        </nav>
+      )}
 
       <section className="app-conteudo">
         <Outlet />
@@ -162,6 +204,14 @@ function App() {
           }
         />
         <Route
+          path="clientes/contas-a-pagar"
+          element={
+            <PaginaProtegida usuario={usuario} pagina="contas-pagar">
+              <ContasPagar aoExpirarSessao={sair} />
+            </PaginaProtegida>
+          }
+        />
+        <Route
           path="fornecedores"
           element={
             <PaginaProtegida usuario={usuario} pagina="fornecedores">
@@ -170,10 +220,26 @@ function App() {
           }
         />
         <Route
-          path="categorias"
+          path="equipamentos/categorias"
           element={
             <PaginaProtegida usuario={usuario} pagina="categorias">
               <Categorias aoExpirarSessao={sair} />
+            </PaginaProtegida>
+          }
+        />
+        <Route
+          path="equipamentos/manutencoes"
+          element={
+            <PaginaProtegida usuario={usuario} pagina="manutencoes">
+              <Manutencoes aoExpirarSessao={sair} />
+            </PaginaProtegida>
+          }
+        />
+        <Route
+          path="equipamentos/modelos"
+          element={
+            <PaginaProtegida usuario={usuario} pagina="modelos">
+              <Modelos aoExpirarSessao={sair} />
             </PaginaProtegida>
           }
         />
@@ -185,6 +251,16 @@ function App() {
             </PaginaProtegida>
           }
         />
+        <Route
+          path="locacoes"
+          element={
+            <PaginaProtegida usuario={usuario} pagina="locacoes">
+              <Locacoes aoExpirarSessao={sair} />
+            </PaginaProtegida>
+          }
+        />
+        <Route path="modelos" element={<Navigate to="/equipamentos/modelos" replace />} />
+        <Route path="categorias" element={<Navigate to="/equipamentos/categorias" replace />} />
         <Route path="*" element={<Navigate to={paginaInicial(usuario)} replace />} />
       </Route>
     </Routes>

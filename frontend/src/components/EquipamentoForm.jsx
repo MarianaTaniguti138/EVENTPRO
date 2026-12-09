@@ -1,10 +1,12 @@
 
 function EquipamentoForm({
-  categorias,
-  nome,
-  setNome,
-  idCategoria,
-  setIdCategoria,
+  modelos,
+  idModelo,
+  setIdModelo,
+  numeroSerie,
+  setNumeroSerie,
+  observacao,
+  setObservacao,
   situacao,
   setSituacao,
   salvarEquipamento,
@@ -21,37 +23,32 @@ function EquipamentoForm({
 
       <form onSubmit={salvarEquipamento}>
         <div className="campo">
-          <label htmlFor="nome">Descrição</label>
-          <input
-            id="nome"
-            type="text"
-            value={nome}
-            onChange={(event) => setNome(event.target.value)}
-            placeholder="Ex.: Microfone sem fio"
-            maxLength={100}
-            required
-          />
-        </div>
-
-        <div className="campo">
-          <label htmlFor="categoria">Categoria</label>
+          <label htmlFor="modelo">Modelo</label>
           <select
-            id="categoria"
-            value={idCategoria}
-            onChange={(event) => setIdCategoria(event.target.value)}
+            id="modelo"
+            value={idModelo}
+            onChange={(event) => setIdModelo(event.target.value)}
             required
           >
-            <option value="">Selecione uma categoria</option>
-
-            {categorias.map((categoria) => (
-              <option
-                key={categoria.id_categoria}
-                value={categoria.id_categoria}
-              >
-                {categoria.nome}
+            <option value="">Selecione um modelo</option>
+            {modelos.map((modelo) => (
+              <option key={modelo.id_modelo} value={modelo.id_modelo}>
+                {modelo.nome} — {modelo.categoria}
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="campo">
+          <label htmlFor="numeroSerie">Número de série</label>
+          <input
+            id="numeroSerie"
+            type="text"
+            value={numeroSerie}
+            onChange={(event) => setNumeroSerie(event.target.value)}
+            maxLength={100}
+            required
+          />
         </div>
 
         {!editando && (
@@ -70,6 +67,16 @@ function EquipamentoForm({
             </select>
           </div>
         )}
+
+        <div className="campo campo-observacao">
+          <label htmlFor="observacao">Observação</label>
+          <textarea
+            id="observacao"
+            value={observacao}
+            onChange={(event) => setObservacao(event.target.value)}
+            rows="3"
+          />
+        </div>
 
         <div className="formulario-acoes">
           <button type="submit" disabled={carregando}>

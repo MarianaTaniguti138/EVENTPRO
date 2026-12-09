@@ -1,0 +1,64 @@
+.modelos-acoes {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 24px;
+}
+
+.modelos-acoes button {
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 7px;
+  background: #2169ad;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modelos-acoes button:hover {
+  background: #174d82;
+}
+
+.modelos-lista {
+  padding: 30px;
+  margin-bottom: 28px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.modelos-lista h2 {
+  margin: 0 0 25px;
+  color: #1e293b;
+  text-align: center;
+  font-size: 22px;
+}
+
+.modelos-lista {
+  overflow-x: auto;
+}
+
+.modelos-lista table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.modelos-lista th,
+.modelos-lista td {
+  padding: 15px 13px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 14px;
+}
+
+.modelos-lista th {
+  background: #eff4fa;
+  color: #334155;
+}
+
+@media (max-width: 768px) {
+  .modelos-lista {
+    padding: 20px 15px;
+  }
+}

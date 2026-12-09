@@ -1,30 +1,5 @@
 
-/* CONTAINER PRINCIPAL */
-.fornecedores-container {
-  max-width: 1150px;
-  margin: 45px auto;
-  padding: 30px;
-  color: #263449;
-  font-family: Arial, sans-serif;
-}
-
-.fornecedores-container h1 {
-  color: #263449 !important;
-  font-size: 36px;
-  font-weight: 700;
-  text-align: center;
-  margin-bottom: 10px;
-}
-
-.fornecedores-container > p {
-  color: #64748b !important;
-  text-align: center;
-  margin-bottom: 35px;
-  font-size: 15px;
-}
-
 /* CARTÕES */
-.fornecedores-formulario,
 .fornecedores-lista {
   background: #ffffff;
   padding: 30px;
@@ -34,72 +9,12 @@
 }
 
 /* TÍTULOS */
-.fornecedores-formulario h2,
 .fornecedores-lista h2 {
   color: #1e293b;
   text-align: center;
   font-size: 22px;
   font-weight: 600;
   margin: 0 0 25px;
-}
-
-/* FORMULÁRIO */
-.fornecedores-formulario form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.fornecedores-formulario label {
-  color: #334155;
-  font-size: 14px;
-  font-weight: 600;
-  margin-top: 5px;
-}
-
-/* CAMPOS */
-.fornecedores-formulario input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 13px 15px;
-  background: #f8fafc;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 15px;
-  outline: none;
-}
-
-.fornecedores-formulario input:focus {
-  background: #ffffff;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.13);
-}
-
-/* BOTÕES */
-.fornecedores-container button {
-  padding: 12px 20px;
-  border: none;
-  border-radius: 8px;
-  background: #2563eb;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.fornecedores-formulario form button {
-  margin-top: 12px;
-}
-
-.fornecedores-container button:hover:not(:disabled) {
-  background: #1d4ed8;
-}
-
-.fornecedores-container button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 /* TABELA */
@@ -136,35 +51,8 @@
   background: #f8fafc;
 }
 
-/* MENSAGENS */
-.fornecedores-container .sucesso {
-  color: #166534;
-  background: #dcfce7;
-  padding: 13px;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.fornecedores-container .erro {
-  color: #b91c1c;
-  background: #fee2e2;
-  padding: 13px;
-  border-radius: 8px;
-  text-align: center;
-}
-
 /* RESPONSIVIDADE */
 @media (max-width: 768px) {
-  .fornecedores-container {
-    margin: 20px auto;
-    padding: 15px;
-  }
-
-  .fornecedores-container h1 {
-    font-size: 28px;
-  }
-
-  .fornecedores-formulario,
   .fornecedores-lista {
     padding: 20px 15px;
   }

@@ -2,8 +2,12 @@
 import { useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
+import Mensagem from '../components/Mensagem';
+import Modal from '../components/Modal';
 import { apiFetch } from '../utils/api';
+import { formatarTelefone } from '../utils/mascaras';
 import './Funcionarios.css';
+import './Equipamentos.css';
 
 const API = 'http://localhost:3000/api/funcionarios';
 
@@ -17,6 +21,7 @@ function Funcionarios() {
   const [carregando, setCarregando] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
   const [funcionarioVisualizado, setFuncionarioVisualizado] = useState(null);
+  const [modalFormularioAberto, setModalFormularioAberto] = useState(false);
 
   // Carregar funcionários ao abrir a página
   useEffect(() => {
@@ -73,6 +78,19 @@ function Funcionarios() {
     setEditandoId(null);
   }
 
+  function abrirFormulario() {
+    limparFormulario();
+    setMensagem('');
+    setErro('');
+    setModalFormularioAberto(true);
+  }
+
+  function fecharFormulario() {
+    limparFormulario();
+    setErro('');
+    setModalFormularioAberto(false);
+  }
+
   // Cadastrar ou editar funcionário
   async function salvarFuncionario(event) {
     event.preventDefault();
@@ -118,6 +136,7 @@ function Funcionarios() {
       limparFormulario();
 
       await atualizarLista();
+      setModalFormularioAberto(false);
 
     } catch (error) {
       setErro(error.message);
@@ -131,14 +150,10 @@ function Funcionarios() {
     setEditandoId(funcionario.id_funcionario);
     setNome(funcionario.nome);
     setCargo(funcionario.cargo);
-    setTelefone(funcionario.telefone || '');
+    setTelefone(formatarTelefone(funcionario.telefone));
     setMensagem('');
     setErro('');
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    setModalFormularioAberto(true);
   }
 
   async function excluirFuncionario(funcionario) {
@@ -164,79 +179,19 @@ function Funcionarios() {
   }
 
   return (
-    <main className="funcionarios-container">
+    <main className="equipamentos-container funcionarios-container">
+      <header className="equipamentos-cabecalho">
+        <h1>Gerenciar funcionários</h1>
+        <p>Cadastre e gerencie os funcionários da EVENTPRO.</p>
+      </header>
 
-      <h1>Gerenciar funcionários</h1>
+      <div className="equipamentos-acoes">
+        <button type="button" onClick={abrirFormulario}>
+          Cadastrar funcionário
+        </button>
+      </div>
 
-      <p>
-        Cadastre e gerencie os funcionários da EVENTPRO.
-      </p>
-
-      <section className="funcionarios-formulario">
-
-        <h2>
-          {editandoId !== null
-            ? 'Editar funcionário'
-            : 'Cadastrar funcionário'}
-        </h2>
-
-        <form onSubmit={salvarFuncionario}>
-
-          <label htmlFor="nomeFuncionario">Nome</label>
-          <input
-            id="nomeFuncionario"
-            type="text"
-            value={nome}
-            onChange={(event) => setNome(event.target.value)}
-            required
-          />
-
-          <label htmlFor="cargoFuncionario">Cargo</label>
-          <input
-            id="cargoFuncionario"
-            type="text"
-            value={cargo}
-            onChange={(event) => setCargo(event.target.value)}
-            required
-          />
-
-          <label htmlFor="telefoneFuncionario">Telefone</label>
-          <input
-            id="telefoneFuncionario"
-            type="tel"
-            value={telefone}
-            onChange={(event) => setTelefone(event.target.value)}
-          />
-
-          <button type="submit" disabled={carregando}>
-            {carregando
-              ? 'Salvando...'
-              : editandoId !== null
-                ? 'Salvar alterações'
-                : 'Cadastrar funcionário'}
-          </button>
-
-          {editandoId !== null && (
-            <button
-              type="button"
-              onClick={limparFormulario}
-              disabled={carregando}
-            >
-              Cancelar edição
-            </button>
-          )}
-
-        </form>
-
-        {mensagem && (
-          <p className="sucesso">{mensagem}</p>
-        )}
-
-        {erro && (
-          <p className="erro">{erro}</p>
-        )}
-
-      </section>
+      <Mensagem mensagem={mensagem} erro={!modalFormularioAberto ? erro : ''} />
 
       <section className="funcionarios-lista">
 
@@ -279,6 +234,75 @@ function Funcionarios() {
         )}
 
       </section>
+
+      {modalFormularioAberto && (
+        <Modal
+          titulo={editandoId !== null ? 'Editar funcionário' : 'Cadastrar funcionário'}
+          aoFechar={fecharFormulario}
+        >
+          <section className="equipamentos-formulario funcionarios-formulario">
+            <div className="secao-cabecalho">
+              <h2>{editandoId !== null ? 'Editar funcionário' : 'Cadastrar funcionário'}</h2>
+              <p>Informe os dados do funcionário.</p>
+            </div>
+
+            <form onSubmit={salvarFuncionario}>
+              <div className="campo">
+                <label htmlFor="nomeFuncionario">Nome</label>
+                <input
+                  id="nomeFuncionario"
+                  type="text"
+                  value={nome}
+                  onChange={(event) => setNome(event.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="cargoFuncionario">Cargo</label>
+                <input
+                  id="cargoFuncionario"
+                  type="text"
+                  value={cargo}
+                  onChange={(event) => setCargo(event.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="telefoneFuncionario">Telefone</label>
+                <input
+                  id="telefoneFuncionario"
+                  type="tel"
+                  inputMode="tel"
+                  maxLength={15}
+                  value={telefone}
+                  onChange={(event) => setTelefone(formatarTelefone(event.target.value))}
+                />
+              </div>
+
+              <div className="formulario-acoes">
+                <button type="submit" disabled={carregando}>
+                  {carregando
+                    ? 'Salvando...'
+                    : editandoId !== null
+                      ? 'Salvar alterações'
+                      : 'Cadastrar funcionário'}
+                </button>
+                <button
+                  type="button"
+                  className="botao-secundario"
+                  onClick={fecharFormulario}
+                  disabled={carregando}
+                >
+                  {editandoId !== null ? 'Cancelar edição' : 'Cancelar'}
+                </button>
+              </div>
+            </form>
+            <Mensagem erro={erro} />
+          </section>
+        </Modal>
+      )}
 
       {funcionarioVisualizado && (
         <DetalhesRegistro

@@ -24,12 +24,9 @@ function RetiradasTabela({
           <table>
             <thead>
               <tr>
-                <th>Código</th>
                 <th>Cliente</th>
-                <th>Equipamentos (quantidade)</th>
                 <th>Retirada</th>
                 <th>Devolução prevista</th>
-                <th>Responsável</th>
                 <th>Status</th>
                 <th>Ações</th>
               </tr>
@@ -37,20 +34,24 @@ function RetiradasTabela({
             <tbody>
               {retiradas.map((retirada) => (
                 <tr key={retirada.id_locacao}>
-                  <td>{retirada.id_locacao}</td>
                   <td>{retirada.cliente}</td>
-                  <td>{retirada.equipamentos}</td>
                   <td>{formatarDataBrasileira(retirada.data_retirada)}</td>
                   <td>{formatarDataBrasileira(retirada.data_prevista_devolucao)}</td>
-                  <td>{retirada.responsavel}</td>
-                  <td>{retirada.situacao}</td>
+                  <td>
+                    {Number(retirada.possui_devolucao) === 1 &&
+                    retirada.situacao === 'Ativa'
+                      ? 'Ativa — devolução parcial'
+                      : retirada.situacao}
+                  </td>
                   <td>
                     <div className="acoes-tabela">
                       <AcaoTabela
                         tipo="visualizar"
                         aoClicar={() => aoVisualizar(retirada)}
                       />
-                      {podeEditar && retirada.situacao === 'Ativa' && (
+                      {podeEditar &&
+                        retirada.situacao === 'Ativa' &&
+                        Number(retirada.possui_devolucao) !== 1 && (
                         <>
                           <AcaoTabela
                             tipo="editar"

@@ -41,6 +41,20 @@ CREATE TABLE IF NOT EXISTS categorias (
     descricao VARCHAR(255)
 );
 
+-- Modelos de equipamentos
+CREATE TABLE IF NOT EXISTS modelos (
+    id_modelo INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    descricao VARCHAR(255),
+    preco DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    taxa_manutencao DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    id_categoria INT NOT NULL,
+    UNIQUE KEY uq_modelo_categoria (id_categoria, nome),
+    CONSTRAINT fk_modelo_categoria
+        FOREIGN KEY (id_categoria)
+        REFERENCES categorias(id_categoria)
+);
+
 -- Clientes
 CREATE TABLE IF NOT EXISTS clientes (
     id_cliente INT AUTO_INCREMENT PRIMARY KEY,
@@ -54,15 +68,14 @@ CREATE TABLE IF NOT EXISTS clientes (
 -- Equipamentos
 CREATE TABLE IF NOT EXISTS equipamentos (
     id_equipamento INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL UNIQUE,
+    numero_serie VARCHAR(100) NOT NULL UNIQUE,
+    observacao TEXT,
     situacao VARCHAR(30) NOT NULL,
-    quantidade_total INT UNSIGNED NOT NULL DEFAULT 1,
-    quantidade_disponivel INT UNSIGNED NOT NULL DEFAULT 1,
     ativo TINYINT(1) NOT NULL DEFAULT 1,
-    id_categoria INT NOT NULL,
-    CONSTRAINT fk_equipamento_categoria
-        FOREIGN KEY (id_categoria)
-        REFERENCES categorias(id_categoria)
+    id_modelo INT NOT NULL,
+    CONSTRAINT fk_equipamento_modelo
+        FOREIGN KEY (id_modelo)
+        REFERENCES modelos(id_modelo)
 );
 
 -- Locacoes e respectivos equipamentos
@@ -86,6 +99,9 @@ CREATE TABLE IF NOT EXISTS locacao_equipamentos (
     id_locacao INT NOT NULL,
     id_equipamento INT NOT NULL,
     quantidade INT UNSIGNED NOT NULL,
+    data_devolucao DATETIME NULL,
+    observacao_devolucao TEXT,
+    situacao_devolucao VARCHAR(30),
     PRIMARY KEY (id_locacao, id_equipamento),
     CONSTRAINT fk_locacao_equipamento_locacao
         FOREIGN KEY (id_locacao)
@@ -93,6 +109,27 @@ CREATE TABLE IF NOT EXISTS locacao_equipamentos (
     CONSTRAINT fk_locacao_equipamento_equipamento
         FOREIGN KEY (id_equipamento)
         REFERENCES equipamentos(id_equipamento)
+);
+
+CREATE TABLE IF NOT EXISTS manutencoes (
+    id_manutencao INT AUTO_INCREMENT PRIMARY KEY,
+    id_equipamento INT NOT NULL,
+    id_locacao INT,
+    id_usuario INT,
+    taxa_manutencao DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    observacao TEXT,
+    data_inicio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_conclusao DATETIME NULL,
+    INDEX idx_manutencoes_equipamento_conclusao (id_equipamento, data_conclusao),
+    CONSTRAINT fk_manutencao_equipamento
+        FOREIGN KEY (id_equipamento)
+        REFERENCES equipamentos(id_equipamento),
+    CONSTRAINT fk_manutencao_locacao
+        FOREIGN KEY (id_locacao)
+        REFERENCES locacoes(id_locacao),
+    CONSTRAINT fk_manutencao_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario)
 );
 
 -- Historico imutavel de entradas de estoque e retiradas para locacao
@@ -113,4 +150,47 @@ CREATE TABLE IF NOT EXISTS movimentacoes_equipamentos (
     CONSTRAINT fk_movimentacao_locacao
         FOREIGN KEY (id_locacao)
         REFERENCES locacoes(id_locacao)
+);
+
+-- Contas a pagar vinculadas a uma locação ou ocorrência de manutenção
+CREATE TABLE IF NOT EXISTS contas_pagar (
+    id_conta INT AUTO_INCREMENT PRIMARY KEY,
+    origem ENUM('Locação', 'Manutenção') NOT NULL,
+    descricao VARCHAR(255) NOT NULL,
+    valor_total DECIMAL(10, 2) NOT NULL,
+    situacao ENUM('Pendente', 'Parcial', 'Paga', 'Cancelada') NOT NULL DEFAULT 'Pendente',
+    id_locacao INT NULL UNIQUE,
+    id_manutencao INT NULL UNIQUE,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_conta_pagar_locacao
+        FOREIGN KEY (id_locacao)
+        REFERENCES locacoes(id_locacao),
+    CONSTRAINT fk_conta_pagar_manutencao
+        FOREIGN KEY (id_manutencao)
+        REFERENCES manutencoes(id_manutencao)
+);
+
+CREATE TABLE IF NOT EXISTS parcelas_pagar (
+    id_parcela INT AUTO_INCREMENT PRIMARY KEY,
+    id_conta INT NOT NULL,
+    numero_parcela INT UNSIGNED NOT NULL,
+    valor DECIMAL(10, 2) NOT NULL,
+    data_vencimento DATE NOT NULL,
+    situacao ENUM('Pendente', 'Parcial', 'Paga', 'Cancelada') NOT NULL DEFAULT 'Pendente',
+    UNIQUE KEY uq_parcela_conta_numero (id_conta, numero_parcela),
+    CONSTRAINT fk_parcela_conta_pagar
+        FOREIGN KEY (id_conta)
+        REFERENCES contas_pagar(id_conta)
+);
+
+CREATE TABLE IF NOT EXISTS pagamentos_pagar (
+    id_pagamento INT AUTO_INCREMENT PRIMARY KEY,
+    id_parcela INT NOT NULL,
+    data_pagamento DATE NOT NULL,
+    valor_pago DECIMAL(10, 2) NOT NULL,
+    forma_pagamento ENUM('Dinheiro', 'Pix', 'Cartão', 'Transferência', 'Boleto') NOT NULL,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pagamento_parcela_pagar
+        FOREIGN KEY (id_parcela)
+        REFERENCES parcelas_pagar(id_parcela)
 );

@@ -35,7 +35,7 @@ function Modal({ titulo, aoFechar, children }) {
       >
         ×
       </button>
-      {children}
+      <div className="modal-conteudo">{children}</div>
     </dialog>
   );
 }

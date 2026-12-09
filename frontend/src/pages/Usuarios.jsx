@@ -2,8 +2,12 @@
 import { useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
+import Mensagem from '../components/Mensagem';
+import Modal from '../components/Modal';
 import { apiFetch } from '../utils/api';
+import { normalizarEmail } from '../utils/mascaras';
 import './Usuarios.css';
+import './Equipamentos.css';
 
 const API = 'http://localhost:3000/api/usuarios';
 const API_FUNCIONARIOS = 'http://localhost:3000/api/funcionarios';
@@ -23,6 +27,7 @@ function Usuarios() {
   const [carregando, setCarregando] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
   const [usuarioVisualizado, setUsuarioVisualizado] = useState(null);
+  const [modalFormularioAberto, setModalFormularioAberto] = useState(false);
 
   // Carregar usuários e funcionários
   useEffect(() => {
@@ -106,6 +111,19 @@ function Usuarios() {
     setEditandoId(null);
   }
 
+  function abrirFormulario() {
+    limparFormulario();
+    setMensagem('');
+    setErro('');
+    setModalFormularioAberto(true);
+  }
+
+  function fecharFormulario() {
+    limparFormulario();
+    setErro('');
+    setModalFormularioAberto(false);
+  }
+
   // Cadastrar ou editar usuário
   async function salvarUsuario(event) {
     event.preventDefault();
@@ -186,10 +204,9 @@ function Usuarios() {
           : 'Usuário cadastrado com sucesso!'
       );
 
-      limparFormulario();
-
       await carregarUsuarios();
       await carregarFuncionarios();
+      fecharFormulario();
 
     } catch (error) {
       setErro(error.message);
@@ -202,7 +219,7 @@ function Usuarios() {
   function editarUsuario(usuario) {
     setEditandoId(usuario.id_usuario);
     setNome(usuario.nome);
-    setEmail(usuario.email);
+    setEmail(normalizarEmail(usuario.email));
     setNivelAcesso(usuario.nivel_acesso);
     setSenha('');
     setFuncionarioId(
@@ -213,11 +230,7 @@ function Usuarios() {
 
     setMensagem('');
     setErro('');
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    setModalFormularioAberto(true);
   }
 
   // Desativar usuário
@@ -282,125 +295,26 @@ function Usuarios() {
   );
 
   return (
-    <main className="usuarios-container">
+    <main className="equipamentos-container usuarios-container">
+      <header className="equipamentos-cabecalho">
+        <h1>Gerenciar usuários</h1>
+        <p>Gerencie os usuários do sistema e seus respectivos níveis de acesso.</p>
+      </header>
 
-      <h1>Gerenciar usuários</h1>
+      <div className="equipamentos-acoes">
+        <button type="button" onClick={abrirFormulario}>
+          Cadastrar usuário
+        </button>
+      </div>
 
-      <p>
-        Gerencie os usuários do sistema e seus respectivos níveis de acesso.
-      </p>
-
-      <section className="usuarios-formulario">
-
-        <h2>
-          {editandoId !== null
-            ? 'Editar usuário'
-            : 'Cadastrar usuário'}
-        </h2>
-
-        <form onSubmit={salvarUsuario}>
-
-          <label htmlFor="nome">Nome</label>
-          <input
-            id="nome"
-            type="text"
-            value={nome}
-            onChange={(event) => setNome(event.target.value)}
-            required
-          />
-
-          <label htmlFor="email">E-mail</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-
-          {!editandoId && (
-            <>
-              <label htmlFor="senha">Senha</label>
-              <input
-                id="senha"
-                type="password"
-                value={senha}
-                onChange={(event) => setSenha(event.target.value)}
-                required
-              />
-            </>
-          )}
-
-          <label htmlFor="nivelAcesso">Nível de acesso</label>
-          <select
-            id="nivelAcesso"
-            value={nivelAcesso}
-            onChange={(event) => setNivelAcesso(event.target.value)}
-          >
-            <option value="Administrador">Administrador</option>
-            <option value="Atendimento">Atendimento</option>
-            <option value="Logística">Logística</option>
-          </select>
-
-          <label htmlFor="funcionarioId">
-            Funcionário associado (opcional)
-          </label>
-
-          <select
-            id="funcionarioId"
-            value={funcionarioId}
-            onChange={(event) => setFuncionarioId(event.target.value)}
-          >
-            <option value="">Nenhum funcionário</option>
-
-            {funcionariosDisponiveis.map((funcionario) => (
-              <option
-                key={funcionario.id_funcionario}
-                value={funcionario.id_funcionario}
-              >
-                {funcionario.nome} - {funcionario.cargo}
-              </option>
-            ))}
-          </select>
-
-          <button type="submit" disabled={carregando}>
-            {carregando
-              ? 'Salvando...'
-              : editandoId !== null
-                ? 'Salvar alterações'
-                : 'Cadastrar usuário'}
-          </button>
-
-          {editandoId !== null && (
-            <button
-              type="button"
-              onClick={limparFormulario}
-              disabled={carregando}
-            >
-              Cancelar edição
-            </button>
-          )}
-
-        </form>
-
-        {mensagem && (
-          <p className="sucesso">{mensagem}</p>
-        )}
-
-        {erro && (
-          <p className="erro">{erro}</p>
-        )}
-
-      </section>
+      <Mensagem mensagem={mensagem} erro={!modalFormularioAberto ? erro : ''} />
 
       <section className="usuarios-lista">
-
         <h2>Usuários cadastrados</h2>
 
         {usuarios.length === 0 ? (
           <p>Nenhum usuário encontrado.</p>
         ) : (
-
           <table>
             <thead>
               <tr>
@@ -421,12 +335,8 @@ function Usuarios() {
                   <td>{usuario.nome}</td>
                   <td>{usuario.email}</td>
                   <td>{usuario.nivel_acesso}</td>
-                  <td>
-                    {nomeFuncionario(usuario.id_funcionario)}
-                  </td>
-                  <td>
-                    {usuario.ativo ? 'Ativo' : 'Inativo'}
-                  </td>
+                  <td>{nomeFuncionario(usuario.id_funcionario)}</td>
+                  <td>{usuario.ativo ? 'Ativo' : 'Inativo'}</td>
                   <td>
                     <div className="acoes-tabela">
                       <AcaoTabela
@@ -449,10 +359,111 @@ function Usuarios() {
               ))}
             </tbody>
           </table>
-
         )}
-
       </section>
+
+      {modalFormularioAberto && (
+        <Modal
+          titulo={editandoId !== null ? 'Editar usuário' : 'Cadastrar usuário'}
+          aoFechar={fecharFormulario}
+        >
+          <section className="equipamentos-formulario usuarios-formulario">
+            <div className="secao-cabecalho">
+              <h2>{editandoId !== null ? 'Editar usuário' : 'Cadastrar usuário'}</h2>
+              <p>Informe os dados e o nível de acesso do usuário.</p>
+            </div>
+
+            <form onSubmit={salvarUsuario}>
+              <div className="campo">
+                <label htmlFor="nome">Nome</label>
+                <input
+                  id="nome"
+                  type="text"
+                  value={nome}
+                  onChange={(event) => setNome(event.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="email">E-mail</label>
+                <input
+                  id="email"
+                  type="email"
+                  maxLength={254}
+                  value={email}
+                  onChange={(event) => setEmail(normalizarEmail(event.target.value))}
+                  required
+                />
+              </div>
+
+              {!editandoId && (
+                <div className="campo">
+                  <label htmlFor="senha">Senha</label>
+                  <input
+                    id="senha"
+                    type="password"
+                    value={senha}
+                    onChange={(event) => setSenha(event.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="campo">
+                <label htmlFor="nivelAcesso">Nível de acesso</label>
+                <select
+                  id="nivelAcesso"
+                  value={nivelAcesso}
+                  onChange={(event) => setNivelAcesso(event.target.value)}
+                >
+                  <option value="Administrador">Administrador</option>
+                  <option value="Atendimento">Atendimento</option>
+                  <option value="Logística">Logística</option>
+                </select>
+              </div>
+
+              <div className="campo">
+                <label htmlFor="funcionarioId">Funcionário associado (opcional)</label>
+                <select
+                  id="funcionarioId"
+                  value={funcionarioId}
+                  onChange={(event) => setFuncionarioId(event.target.value)}
+                >
+                  <option value="">Nenhum funcionário</option>
+                  {funcionariosDisponiveis.map((funcionario) => (
+                    <option
+                      key={funcionario.id_funcionario}
+                      value={funcionario.id_funcionario}
+                    >
+                      {funcionario.nome} - {funcionario.cargo}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="formulario-acoes">
+                <button type="submit" disabled={carregando}>
+                  {carregando
+                    ? 'Salvando...'
+                    : editandoId !== null
+                      ? 'Salvar alterações'
+                      : 'Cadastrar usuário'}
+                </button>
+                <button
+                  type="button"
+                  className="botao-secundario"
+                  onClick={fecharFormulario}
+                  disabled={carregando}
+                >
+                  {editandoId !== null ? 'Cancelar edição' : 'Cancelar'}
+                </button>
+              </div>
+            </form>
+            <Mensagem erro={erro} />
+          </section>
+        </Modal>
+      )}
 
       {usuarioVisualizado && (
         <DetalhesRegistro

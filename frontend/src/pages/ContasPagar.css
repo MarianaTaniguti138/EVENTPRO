@@ -1,0 +1,116 @@
+.contas-pagar-container .conta-pesquisa {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 480px);
+  margin-bottom: 20px;
+}
+
+.contas-pagar-container .conta-pesquisa label {
+  color: #34445a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.contas-pagar-container .conta-pesquisa input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d5dce5;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #263449;
+  font-size: 14px;
+}
+
+.contas-pagar-container .conta-pesquisa input:focus {
+  border-color: #2878c7;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(40, 120, 199, 0.12);
+}
+
+.contas-pagar-container .conta-sem-resultados {
+  padding: 20px;
+  color: #718096;
+  text-align: center;
+}
+
+.contas-pagar-container .conta-situacao {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #fff3d6;
+  color: #825c00;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.contas-pagar-container .conta-situacao-parcial {
+  background: #e8f1fb;
+  color: #17558a;
+}
+
+.contas-pagar-container .conta-situacao-paga {
+  background: #e7f4ec;
+  color: #267448;
+}
+
+.contas-pagar-container .conta-detalhes-linha > td {
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.conta-parcelas {
+  display: grid;
+  gap: 12px;
+}
+
+.conta-parcela {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e1e7ef;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.conta-parcela > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: #43536a;
+  font-size: 13px;
+}
+
+.conta-historico-pagamentos {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 5px;
+  padding: 10px 0 0 18px;
+  margin: 0;
+  border-top: 1px solid #edf0f4;
+  color: #65758b;
+  font-size: 13px;
+}
+
+.conta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contas-pagar-container .conta-situacao-cancelada {
+  background: #edf0f4;
+  color: #65758b;
+}
+
+@media (max-width: 650px) {
+  .conta-parcela {
+    grid-template-columns: 1fr;
+  }
+
+  .conta-parcela .botao-adicionar-item {
+    width: 100%;
+  }
+}

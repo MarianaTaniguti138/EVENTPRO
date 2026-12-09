@@ -2,9 +2,11 @@
 import { useEffect, useState } from 'react';
 import AcaoTabela from '../components/AcaoTabela';
 import DetalhesRegistro from '../components/DetalhesRegistro';
+import Mensagem from '../components/Mensagem';
 import { apiFetch } from '../utils/api';
-import './Cadastros.css';
+import { formatarCnpj, formatarTelefone, normalizarEmail } from '../utils/mascaras';
 import './Fornecedores.css';
+import './Equipamentos.css';
 
 const API = 'http://localhost:3000/api/fornecedores';
 
@@ -135,9 +137,9 @@ function Fornecedores() {
   function editarFornecedor(fornecedor) {
     setEditandoId(fornecedor.id_fornecedor);
     setNome(fornecedor.nome);
-    setCnpj(fornecedor.cnpj);
-    setTelefone(fornecedor.telefone || '');
-    setEmail(fornecedor.email || '');
+    setCnpj(formatarCnpj(fornecedor.cnpj));
+    setTelefone(formatarTelefone(fornecedor.telefone));
+    setEmail(normalizarEmail(fornecedor.email));
     setMensagem('');
     setErro('');
 
@@ -170,87 +172,87 @@ function Fornecedores() {
   }
 
   return (
-    <main className="fornecedores-container">
+    <main className="equipamentos-container fornecedores-container">
+      <header className="equipamentos-cabecalho">
+        <h1>Gerenciar fornecedores</h1>
+        <p>Cadastre e gerencie os fornecedores da EVENTPRO.</p>
+      </header>
 
-      <h1>Gerenciar fornecedores</h1>
-
-      <p>
-        Cadastre e gerencie os fornecedores da EVENTPRO.
-      </p>
-
-      <section className="fornecedores-formulario">
-
-        <h2>
-          {editandoId !== null
-            ? 'Editar fornecedor'
-            : 'Cadastrar fornecedor'}
-        </h2>
+      <section className="equipamentos-formulario fornecedores-formulario">
+        <div className="secao-cabecalho">
+          <h2>{editandoId !== null ? 'Editar fornecedor' : 'Cadastrar fornecedor'}</h2>
+          <p>Informe os dados do fornecedor.</p>
+        </div>
 
         <form onSubmit={salvarFornecedor}>
+          <div className="campo">
+            <label htmlFor="nomeFornecedor">Nome</label>
+            <input
+              id="nomeFornecedor"
+              type="text"
+              value={nome}
+              onChange={(event) => setNome(event.target.value)}
+              required
+            />
+          </div>
 
-          <label htmlFor="nomeFornecedor">Nome</label>
-          <input
-            id="nomeFornecedor"
-            type="text"
-            value={nome}
-            onChange={(event) => setNome(event.target.value)}
-            required
-          />
+          <div className="campo">
+            <label htmlFor="cnpjFornecedor">CNPJ</label>
+            <input
+              id="cnpjFornecedor"
+              type="text"
+              inputMode="numeric"
+              maxLength={18}
+              value={cnpj}
+              onChange={(event) => setCnpj(formatarCnpj(event.target.value))}
+              required
+            />
+          </div>
 
-          <label htmlFor="cnpjFornecedor">CNPJ</label>
-          <input
-            id="cnpjFornecedor"
-            type="text"
-            value={cnpj}
-            onChange={(event) => setCnpj(event.target.value)}
-            inputMode="numeric"
-            required
-          />
+          <div className="campo">
+            <label htmlFor="telefoneFornecedor">Telefone</label>
+            <input
+              id="telefoneFornecedor"
+              type="tel"
+              inputMode="tel"
+              maxLength={15}
+              value={telefone}
+              onChange={(event) => setTelefone(formatarTelefone(event.target.value))}
+            />
+          </div>
 
-          <label htmlFor="telefoneFornecedor">Telefone</label>
-          <input
-            id="telefoneFornecedor"
-            type="tel"
-            value={telefone}
-            onChange={(event) => setTelefone(event.target.value)}
-          />
+          <div className="campo">
+            <label htmlFor="emailFornecedor">E-mail</label>
+            <input
+              id="emailFornecedor"
+              type="email"
+              maxLength={254}
+              value={email}
+              onChange={(event) => setEmail(normalizarEmail(event.target.value))}
+            />
+          </div>
 
-          <label htmlFor="emailFornecedor">E-mail</label>
-          <input
-            id="emailFornecedor"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-
-          <button type="submit" disabled={carregando}>
-            {carregando
-              ? 'Salvando...'
-              : editandoId !== null
-                ? 'Salvar alterações'
-                : 'Cadastrar fornecedor'}
-          </button>
-
-          {editandoId !== null && (
-            <button
-              type="button"
-              onClick={limparFormulario}
-              disabled={carregando}
-            >
-              Cancelar edição
+          <div className="formulario-acoes">
+            <button type="submit" disabled={carregando}>
+              {carregando
+                ? 'Salvando...'
+                : editandoId !== null
+                  ? 'Salvar alterações'
+                  : 'Cadastrar fornecedor'}
             </button>
-          )}
-
+            {editandoId !== null && (
+              <button
+                type="button"
+                className="botao-secundario"
+                onClick={limparFormulario}
+                disabled={carregando}
+              >
+                Cancelar edição
+              </button>
+            )}
+          </div>
         </form>
-
-        {mensagem && (
-          <p className="sucesso">{mensagem}</p>
-        )}
-
-        {erro && (
-          <p className="erro">{erro}</p>
-        )}
-
+        <Mensagem mensagem={mensagem} erro={erro} />
       </section>
 
       <section className="fornecedores-lista">

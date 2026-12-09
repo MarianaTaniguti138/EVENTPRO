@@ -16,6 +16,12 @@ router.get(
   equipamentoController.listarEquipamentos
 );
 
+router.get(
+  '/manutencoes',
+  verificarPermissao('Administrador', 'Atendimento', 'Logística'),
+  equipamentoController.listarManutencoes
+);
+
 // Cadastrar equipamentos: somente Administrador
 router.post(
   '/',
@@ -27,6 +33,12 @@ router.put(
   '/:id',
   verificarPermissao('Administrador'),
   equipamentoController.atualizarEquipamento
+);
+
+router.patch(
+  '/:id/situacao',
+  verificarPermissao('Administrador', 'Logística'),
+  equipamentoController.atualizarSituacaoEquipamento
 );
 
 router.delete(
@@ -57,6 +69,18 @@ router.put(
   '/retiradas/:id',
   verificarPermissao('Administrador', 'Atendimento'),
   equipamentoController.atualizarRetirada
+);
+
+router.patch(
+  '/retiradas/:id/equipamentos/:idEquipamento/devolver',
+  verificarPermissao('Administrador', 'Atendimento'),
+  equipamentoController.devolverEquipamento
+);
+
+router.patch(
+  '/retiradas/:id/devolver-todos',
+  verificarPermissao('Administrador', 'Atendimento'),
+  equipamentoController.devolverTodosEquipamentos
 );
 
 router.patch(
