@@ -77,6 +77,10 @@ function Login({ aoEntrar }) {
           </button>
         </form>
 
+        <p className="login-ajuda">
+          Esqueceu sua senha? Peça a um administrador para gerar um link de redefinição.
+        </p>
+
         {erro && <p className="erro">{erro}</p>}
       </section>
     </main>

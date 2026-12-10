@@ -321,6 +321,7 @@ async function seed() {
        VALUES
        (?, ?, ?, ?),
        (?, ?, ?, ?),
+       (?, ?, ?, ?),
        (?, ?, ?, ?)`,
       [
         'Som & Cia Distribuidora',
@@ -334,7 +335,11 @@ async function seed() {
         'Decorações Primavera',
         '33.333.333/0001-33',
         '(18) 3000-0003',
-        'comercial@decorprimavera.com'
+        'comercial@decorprimavera.com',
+        'Móveis para Eventos',
+        '44.444.444/0001-44',
+        '(18) 3000-0004',
+        'contato@moveisparaeventos.com'
       ]
     );
 
@@ -379,6 +384,13 @@ async function seed() {
       ['Projetor Full HD', 'Projetor de alta definição', 120.00, 50.00, 'Disponível', 'Equipamentos de áudio', 'EVP-PROJ-001'],
       ['Caixa de Som', 'Caixa amplificada de 500W', 80.00, 40.00, 'Disponível', 'Som', 'EVP-DEMO-LOC-001']
     ];
+    const fornecedoresPorCategoria = {
+      Som: 'Som & Cia Distribuidora',
+      Iluminação: 'LuzMax Equipamentos',
+      Mobiliário: 'Móveis para Eventos',
+      Decoração: 'Decorações Primavera',
+      'Equipamentos de áudio': 'Som & Cia Distribuidora'
+    };
 
     for (const [
       nome,
@@ -401,20 +413,33 @@ async function seed() {
         continue;
       }
 
+      const [fornecedoresEncontrados] = await conexao.query(
+        `SELECT id_fornecedor
+         FROM fornecedores
+         WHERE nome = ?
+         LIMIT 1`,
+        [fornecedoresPorCategoria[categoria]]
+      );
+      if (fornecedoresEncontrados.length === 0) {
+        throw new Error(`O fornecedor dos modelos da categoria "${categoria}" não foi encontrado.`);
+      }
+
       await conexao.query(
         `INSERT INTO modelos
-         (nome, descricao, preco, taxa_manutencao, id_categoria)
-         VALUES (?, ?, ?, ?, ?)
+         (nome, descricao, preco, taxa_manutencao, id_categoria, id_fornecedor)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE
          descricao = VALUES(descricao),
          preco = VALUES(preco),
-         taxa_manutencao = VALUES(taxa_manutencao)`,
+         taxa_manutencao = VALUES(taxa_manutencao),
+         id_fornecedor = VALUES(id_fornecedor)`,
         [
           nome,
           descricao,
           preco,
           taxaManutencao,
-          categoriasEncontradas[0].id_categoria
+          categoriasEncontradas[0].id_categoria,
+          fornecedoresEncontrados[0].id_fornecedor
         ]
       );
       const [modelosEncontrados] = await conexao.query(

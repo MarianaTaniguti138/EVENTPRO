@@ -114,6 +114,12 @@ const excluirFornecedor = async (req, res) => {
 
     return res.json({ mensagem: 'Fornecedor excluído com sucesso!' });
   } catch (error) {
+    if (error.code === 'ER_ROW_IS_REFERENCED_2' ||
+        error.code === 'ER_ROW_IS_REFERENCED') {
+      return res.status(409).json({
+        mensagem: 'Não é possível excluir um fornecedor vinculado a modelos.'
+      });
+    }
     console.error('Erro ao excluir fornecedor:', error);
     return res.status(500).json({ mensagem: 'Erro ao excluir fornecedor.' });
   }

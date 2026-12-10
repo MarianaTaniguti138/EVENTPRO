@@ -206,7 +206,7 @@ function Clientes() {
                 {clientes.map((cliente) => (
                   <tr key={cliente.id_cliente}>
                     <td>{cliente.nome}</td>
-                    <td>{cliente.cpf_cnpj}</td>
+                    <td>{formatarCpfCnpj(cliente.cpf_cnpj)}</td>
                     <td>{cliente.telefone || '-'}</td>
                     <td>
                       <div className="acoes-tabela">

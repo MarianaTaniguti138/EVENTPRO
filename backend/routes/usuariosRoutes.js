@@ -9,6 +9,9 @@ router.get('/', usuariosController.listarUsuarios);
 // Cadastrar usuário
 router.post('/', usuariosController.cadastrarUsuario);
 
+// Criar link de redefinição de senha
+router.post('/:id/link-redefinicao', usuariosController.criarLinkRedefinicao);
+
 // Atualizar usuário
 router.put('/:id', usuariosController.atualizarUsuario);
 

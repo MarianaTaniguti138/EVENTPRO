@@ -26,8 +26,14 @@ DB_NAME=eventpro
 DB_PORT=3306
 PORT=3000
 JWT_SECRET=defina_uma_chave_secreta
+FRONTEND_URL=http://localhost:5173
 
 Substitua sua_senha_do_mysql pela senha configurada no MySQL.
+Na tela de gerenciamento de usuários, administradores podem gerar um link
+temporário de redefinição de senha. O link é exibido na tela, não é enviado
+por e-mail, expira em uma hora e pode ser usado uma única vez. Configure
+`FRONTEND_URL` com a URL pública do frontend quando o sistema não estiver
+rodando localmente.
 
 4. Instalação e preparação do backend
 
@@ -85,7 +91,7 @@ As permissões também são verificadas pela API.
 
 9. Movimentações de equipamentos
 
-* Modelos guardam os dados compartilhados dos equipamentos, pertencem a uma categoria e possuem preço unitário de locação e taxa de manutenção.
+* Modelos guardam os dados compartilhados dos equipamentos, pertencem a uma categoria e a um fornecedor, e possuem preço unitário de locação e taxa de manutenção. No cadastro e na edição, é possível pesquisar fornecedores pelo nome ou CNPJ.
 * Cada equipamento representa uma unidade física, com modelo, número de série e observação próprios.
 * Entradas registram unidades individualmente; o número de série não pode ser repetido.
 * Retiradas são registradas como locações vinculadas a um cliente e identificam cada unidade pelo número de série.
@@ -95,6 +101,7 @@ As permissões também são verificadas pela API.
 * Após uma devolução parcial, a locação não pode ser editada nem cancelada.
 * O sistema valida a disponibilidade em uma transação e registra cada movimentação no histórico.
 * Ao migrar um banco legado, unidades adicionais de um estoque agregado recebem séries temporárias `LEG-<id>-<unidade>` para revisão e substituição pelos números de série reais.
+* Modelos existentes antes do vínculo com fornecedores podem aparecer como "Não vinculado"; edite-os para selecionar o fornecedor correspondente. Novos modelos exigem um fornecedor.
 * As requisições para as operações estão na coleção Bruno em `backend/requests/eventpro/Equipamentos`.
 
 11. Contas a pagar

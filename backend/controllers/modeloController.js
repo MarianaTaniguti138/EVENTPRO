@@ -6,9 +6,11 @@ const validarModelo = (body) => {
     descricao,
     preco: precoRecebido,
     taxa_manutencao: taxaManutencaoRecebida,
-    id_categoria: categoriaRecebida
+    id_categoria: categoriaRecebida,
+    id_fornecedor: fornecedorRecebido
   } = body || {};
   const idCategoria = Number(categoriaRecebida);
+  const idFornecedor = Number(fornecedorRecebido);
   const preco = Number(precoRecebido);
   const taxaManutencao = taxaManutencaoRecebida == null
     ? 0
@@ -46,6 +48,9 @@ const validarModelo = (body) => {
   if (!Number.isSafeInteger(idCategoria) || idCategoria <= 0) {
     return { erro: 'Selecione uma categoria válida.' };
   }
+  if (!Number.isSafeInteger(idFornecedor) || idFornecedor <= 0) {
+    return { erro: 'Selecione um fornecedor válido.' };
+  }
 
   return {
     dados: {
@@ -53,7 +58,8 @@ const validarModelo = (body) => {
       descricao: descricao?.trim() || null,
       preco,
       taxaManutencao,
-      idCategoria
+      idCategoria,
+      idFornecedor
     }
   };
 };
@@ -74,13 +80,21 @@ const cadastrarModelo = async (req, res) => {
   }
 
   try {
-    const { nome, descricao, preco, taxaManutencao, idCategoria } = validacao.dados;
+    const {
+      nome,
+      descricao,
+      preco,
+      taxaManutencao,
+      idCategoria,
+      idFornecedor
+    } = validacao.dados;
     const idModelo = await modeloService.cadastrarModelo(
       nome,
       descricao,
       preco,
       taxaManutencao,
-      idCategoria
+      idCategoria,
+      idFornecedor
     );
     return res.status(201).json({
       mensagem: 'Modelo cadastrado com sucesso!',
@@ -93,7 +107,9 @@ const cadastrarModelo = async (req, res) => {
       });
     }
     if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-      return res.status(400).json({ mensagem: 'A categoria selecionada não existe.' });
+      return res.status(400).json({
+        mensagem: 'A categoria ou o fornecedor selecionado não existe.'
+      });
     }
     console.error('Erro ao cadastrar modelo:', error);
     return res.status(500).json({ mensagem: 'Erro ao cadastrar modelo.' });
@@ -111,14 +127,22 @@ const atualizarModelo = async (req, res) => {
   }
 
   try {
-    const { nome, descricao, preco, taxaManutencao, idCategoria } = validacao.dados;
+    const {
+      nome,
+      descricao,
+      preco,
+      taxaManutencao,
+      idCategoria,
+      idFornecedor
+    } = validacao.dados;
     const alteradas = await modeloService.atualizarModelo(
       id,
       nome,
       descricao,
       preco,
       taxaManutencao,
-      idCategoria
+      idCategoria,
+      idFornecedor
     );
     if (!alteradas) {
       const modelos = await modeloService.listarModelos();
@@ -134,7 +158,9 @@ const atualizarModelo = async (req, res) => {
       });
     }
     if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-      return res.status(400).json({ mensagem: 'A categoria selecionada não existe.' });
+      return res.status(400).json({
+        mensagem: 'A categoria ou o fornecedor selecionado não existe.'
+      });
     }
     console.error('Erro ao atualizar modelo:', error);
     return res.status(500).json({ mensagem: 'Erro ao atualizar modelo.' });

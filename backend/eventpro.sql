@@ -1,6 +1,6 @@
 
-CREATE DATABASE IF NOT EXISTS eventpro;
-USE eventpro;
+-- Selecione o banco de dados antes de executar este script:
+-- USE eventpro;
 
 -- Funcionários
 CREATE TABLE IF NOT EXISTS funcionarios (
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     email VARCHAR(150) NOT NULL UNIQUE,
     senha_hash VARCHAR(255) NOT NULL,
     nivel_acesso VARCHAR(30) NOT NULL,
-    ativo TINYINT(1) DEFAULT 1,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
     data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     id_funcionario INT UNIQUE,
     CONSTRAINT fk_usuario_funcionario
@@ -49,10 +49,14 @@ CREATE TABLE IF NOT EXISTS modelos (
     preco DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     taxa_manutencao DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     id_categoria INT NOT NULL,
-    UNIQUE KEY uq_modelo_categoria (id_categoria, nome),
+    id_fornecedor INT NULL,
+    CONSTRAINT uq_modelo_categoria UNIQUE (id_categoria, nome),
     CONSTRAINT fk_modelo_categoria
         FOREIGN KEY (id_categoria)
-        REFERENCES categorias(id_categoria)
+        REFERENCES categorias(id_categoria),
+    CONSTRAINT fk_modelo_fornecedor
+        FOREIGN KEY (id_fornecedor)
+        REFERENCES fornecedores(id_fornecedor)
 );
 
 -- Clientes
@@ -71,7 +75,7 @@ CREATE TABLE IF NOT EXISTS equipamentos (
     numero_serie VARCHAR(100) NOT NULL UNIQUE,
     observacao TEXT,
     situacao VARCHAR(30) NOT NULL,
-    ativo TINYINT(1) NOT NULL DEFAULT 1,
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
     id_modelo INT NOT NULL,
     CONSTRAINT fk_equipamento_modelo
         FOREIGN KEY (id_modelo)
@@ -98,11 +102,12 @@ CREATE TABLE IF NOT EXISTS locacoes (
 CREATE TABLE IF NOT EXISTS locacao_equipamentos (
     id_locacao INT NOT NULL,
     id_equipamento INT NOT NULL,
-    quantidade INT UNSIGNED NOT NULL,
-    data_devolucao DATETIME NULL,
+    quantidade INT NOT NULL,
+    data_devolucao TIMESTAMP NULL,
     observacao_devolucao TEXT,
     situacao_devolucao VARCHAR(30),
     PRIMARY KEY (id_locacao, id_equipamento),
+    CONSTRAINT ck_locacao_quantidade CHECK (quantidade > 0),
     CONSTRAINT fk_locacao_equipamento_locacao
         FOREIGN KEY (id_locacao)
         REFERENCES locacoes(id_locacao),
@@ -118,9 +123,8 @@ CREATE TABLE IF NOT EXISTS manutencoes (
     id_usuario INT,
     taxa_manutencao DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     observacao TEXT,
-    data_inicio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    data_conclusao DATETIME NULL,
-    INDEX idx_manutencoes_equipamento_conclusao (id_equipamento, data_conclusao),
+    data_inicio TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_conclusao TIMESTAMP NULL,
     CONSTRAINT fk_manutencao_equipamento
         FOREIGN KEY (id_equipamento)
         REFERENCES equipamentos(id_equipamento),
@@ -132,6 +136,9 @@ CREATE TABLE IF NOT EXISTS manutencoes (
         REFERENCES usuarios(id_usuario)
 );
 
+CREATE INDEX idx_manutencoes_equipamento_conclusao
+    ON manutencoes (id_equipamento, data_conclusao);
+
 -- Historico imutavel de entradas de estoque e retiradas para locacao
 CREATE TABLE IF NOT EXISTS movimentacoes_equipamentos (
     id_movimentacao INT AUTO_INCREMENT PRIMARY KEY,
@@ -139,8 +146,9 @@ CREATE TABLE IF NOT EXISTS movimentacoes_equipamentos (
     id_usuario INT NOT NULL,
     id_locacao INT,
     tipo VARCHAR(20) NOT NULL,
-    quantidade INT UNSIGNED NOT NULL,
+    quantidade INT NOT NULL,
     data_movimentacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_movimentacao_quantidade CHECK (quantidade > 0),
     CONSTRAINT fk_movimentacao_equipamento
         FOREIGN KEY (id_equipamento)
         REFERENCES equipamentos(id_equipamento),
@@ -155,13 +163,17 @@ CREATE TABLE IF NOT EXISTS movimentacoes_equipamentos (
 -- Contas a pagar vinculadas a uma locação ou ocorrência de manutenção
 CREATE TABLE IF NOT EXISTS contas_pagar (
     id_conta INT AUTO_INCREMENT PRIMARY KEY,
-    origem ENUM('Locação', 'Manutenção') NOT NULL,
+    origem VARCHAR(20) NOT NULL,
     descricao VARCHAR(255) NOT NULL,
     valor_total DECIMAL(10, 2) NOT NULL,
-    situacao ENUM('Pendente', 'Parcial', 'Paga', 'Cancelada') NOT NULL DEFAULT 'Pendente',
+    situacao VARCHAR(20) NOT NULL DEFAULT 'Pendente',
     id_locacao INT NULL UNIQUE,
     id_manutencao INT NULL UNIQUE,
     data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_conta_origem CHECK (origem IN ('Locação', 'Manutenção')),
+    CONSTRAINT ck_conta_situacao CHECK (
+        situacao IN ('Pendente', 'Parcial', 'Paga', 'Cancelada')
+    ),
     CONSTRAINT fk_conta_pagar_locacao
         FOREIGN KEY (id_locacao)
         REFERENCES locacoes(id_locacao),
@@ -173,11 +185,15 @@ CREATE TABLE IF NOT EXISTS contas_pagar (
 CREATE TABLE IF NOT EXISTS parcelas_pagar (
     id_parcela INT AUTO_INCREMENT PRIMARY KEY,
     id_conta INT NOT NULL,
-    numero_parcela INT UNSIGNED NOT NULL,
+    numero_parcela INT NOT NULL,
     valor DECIMAL(10, 2) NOT NULL,
     data_vencimento DATE NOT NULL,
-    situacao ENUM('Pendente', 'Parcial', 'Paga', 'Cancelada') NOT NULL DEFAULT 'Pendente',
-    UNIQUE KEY uq_parcela_conta_numero (id_conta, numero_parcela),
+    situacao VARCHAR(20) NOT NULL DEFAULT 'Pendente',
+    CONSTRAINT ck_parcela_numero CHECK (numero_parcela > 0),
+    CONSTRAINT ck_parcela_situacao CHECK (
+        situacao IN ('Pendente', 'Parcial', 'Paga', 'Cancelada')
+    ),
+    CONSTRAINT uq_parcela_conta_numero UNIQUE (id_conta, numero_parcela),
     CONSTRAINT fk_parcela_conta_pagar
         FOREIGN KEY (id_conta)
         REFERENCES contas_pagar(id_conta)
@@ -188,8 +204,11 @@ CREATE TABLE IF NOT EXISTS pagamentos_pagar (
     id_parcela INT NOT NULL,
     data_pagamento DATE NOT NULL,
     valor_pago DECIMAL(10, 2) NOT NULL,
-    forma_pagamento ENUM('Dinheiro', 'Pix', 'Cartão', 'Transferência', 'Boleto') NOT NULL,
+    forma_pagamento VARCHAR(20) NOT NULL,
     data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_pagamento_forma CHECK (
+        forma_pagamento IN ('Dinheiro', 'Pix', 'Cartão', 'Transferência', 'Boleto')
+    ),
     CONSTRAINT fk_pagamento_parcela_pagar
         FOREIGN KEY (id_parcela)
         REFERENCES parcelas_pagar(id_parcela)

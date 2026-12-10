@@ -734,7 +734,7 @@ const cancelarRetirada = async (idLocacao, idUsuario) => {
 };
 
 const listarRetiradas = async () => {
-  const [retiradas] = await pool.query(`
+  const [linhas] = await pool.query(`
     SELECT
       l.id_locacao,
       l.id_cliente,
@@ -749,38 +749,61 @@ const listarRetiradas = async () => {
         WHERE le.id_locacao = l.id_locacao
           AND le.data_devolucao IS NOT NULL
       ) AS possui_devolucao,
-      (
-        SELECT JSON_ARRAYAGG(JSON_OBJECT(
-          'id_equipamento', le.id_equipamento,
-          'nome', m.nome,
-          'numero_serie', e.numero_serie,
-          'taxa_manutencao', m.taxa_manutencao,
-          'quantidade', 1,
-          'data_devolucao', le.data_devolucao,
-          'observacao_devolucao', le.observacao_devolucao,
-          'situacao_devolucao', le.situacao_devolucao
-        ))
-        FROM locacao_equipamentos le
-        INNER JOIN equipamentos e ON e.id_equipamento = le.id_equipamento
-        INNER JOIN modelos m ON m.id_modelo = e.id_modelo
-        WHERE le.id_locacao = l.id_locacao
-      ) AS itens,
-      (
-        SELECT GROUP_CONCAT(
-          CONCAT(m.nome, ' (', e.numero_serie, ')')
-          ORDER BY m.nome, e.numero_serie
-          SEPARATOR ', '
-        )
-        FROM locacao_equipamentos le
-        INNER JOIN equipamentos e ON e.id_equipamento = le.id_equipamento
-        INNER JOIN modelos m ON m.id_modelo = e.id_modelo
-        WHERE le.id_locacao = l.id_locacao
-      ) AS equipamentos
+      le.id_equipamento AS item_id_equipamento,
+      m.nome AS item_nome,
+      e.numero_serie AS item_numero_serie,
+      m.taxa_manutencao AS item_taxa_manutencao,
+      le.data_devolucao AS item_data_devolucao,
+      le.observacao_devolucao AS item_observacao_devolucao,
+      le.situacao_devolucao AS item_situacao_devolucao
     FROM locacoes l
     INNER JOIN clientes c ON c.id_cliente = l.id_cliente
     INNER JOIN usuarios u ON u.id_usuario = l.id_usuario
-    ORDER BY l.id_locacao DESC
+    LEFT JOIN locacao_equipamentos le ON le.id_locacao = l.id_locacao
+    LEFT JOIN equipamentos e ON e.id_equipamento = le.id_equipamento
+    LEFT JOIN modelos m ON m.id_modelo = e.id_modelo
+    ORDER BY l.id_locacao DESC, m.nome, e.numero_serie
   `);
+
+  const retiradasPorId = new Map();
+  for (const linha of linhas) {
+    let retirada = retiradasPorId.get(linha.id_locacao);
+    if (!retirada) {
+      retirada = {
+        id_locacao: linha.id_locacao,
+        id_cliente: linha.id_cliente,
+        cliente: linha.cliente,
+        responsavel: linha.responsavel,
+        data_retirada: linha.data_retirada,
+        data_prevista_devolucao: linha.data_prevista_devolucao,
+        situacao: linha.situacao,
+        possui_devolucao: linha.possui_devolucao,
+        itens: [],
+        equipamentos: ''
+      };
+      retiradasPorId.set(linha.id_locacao, retirada);
+    }
+
+    if (linha.item_id_equipamento !== null) {
+      retirada.itens.push({
+        id_equipamento: linha.item_id_equipamento,
+        nome: linha.item_nome,
+        numero_serie: linha.item_numero_serie,
+        taxa_manutencao: linha.item_taxa_manutencao,
+        quantidade: 1,
+        data_devolucao: linha.item_data_devolucao,
+        observacao_devolucao: linha.item_observacao_devolucao,
+        situacao_devolucao: linha.item_situacao_devolucao
+      });
+    }
+  }
+
+  const retiradas = [...retiradasPorId.values()];
+  for (const retirada of retiradas) {
+    retirada.equipamentos = retirada.itens
+      .map((item) => `${item.nome} (${item.numero_serie})`)
+      .join(', ');
+  }
   return retiradas;
 };
 

@@ -11,6 +11,7 @@ import {
 import './App.css';
 
 import Login from './pages/Login';
+import RedefinirSenha from './pages/RedefinirSenha';
 import Usuarios from './pages/Usuarios';
 import Funcionarios from './pages/Funcionarios';
 import Clientes from './pages/Clientes';
@@ -169,6 +170,7 @@ function App() {
           )
         }
       />
+      <Route path="/redefinir-senha" element={<RedefinirSenha />} />
       <Route
         element={
           usuario ? (

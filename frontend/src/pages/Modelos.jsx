@@ -7,6 +7,7 @@ import './Equipamentos.css';
 
 const API = 'http://localhost:3000/api/modelos';
 const API_CATEGORIAS = 'http://localhost:3000/api/categorias';
+const API_FORNECEDORES = 'http://localhost:3000/api/fornecedores';
 const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
   currency: 'BRL'
@@ -15,11 +16,14 @@ const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
 function Modelos({ aoExpirarSessao }) {
   const [modelos, setModelos] = useState([]);
   const [categorias, setCategorias] = useState([]);
+  const [fornecedores, setFornecedores] = useState([]);
   const [nome, setNome] = useState('');
+  const [buscaFornecedor, setBuscaFornecedor] = useState('');
   const [descricao, setDescricao] = useState('');
   const [preco, setPreco] = useState('0.00');
   const [taxaManutencao, setTaxaManutencao] = useState('0.00');
   const [idCategoria, setIdCategoria] = useState('');
+  const [idFornecedor, setIdFornecedor] = useState('');
   const [editandoId, setEditandoId] = useState(null);
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState('');
@@ -46,15 +50,21 @@ function Modelos({ aoExpirarSessao }) {
   }, [aoExpirarSessao]);
 
   const carregarDados = useCallback(async () => {
-    const [listaModelos, listaCategorias] = await Promise.all([
+    const [listaModelos, listaCategorias, listaFornecedores] = await Promise.all([
       requisitar(API),
-      requisitar(API_CATEGORIAS)
+      requisitar(API_CATEGORIAS),
+      requisitar(API_FORNECEDORES)
     ]);
-    if (!Array.isArray(listaModelos) || !Array.isArray(listaCategorias)) {
-      throw new Error('A resposta do servidor para modelos ou categorias é inválida.');
+    if (
+      !Array.isArray(listaModelos) ||
+      !Array.isArray(listaCategorias) ||
+      !Array.isArray(listaFornecedores)
+    ) {
+      throw new Error('A resposta do servidor para modelos, categorias ou fornecedores é inválida.');
     }
     setModelos(listaModelos);
     setCategorias(listaCategorias);
+    setFornecedores(listaFornecedores);
   }, [requisitar]);
 
   useEffect(() => {
@@ -75,10 +85,12 @@ function Modelos({ aoExpirarSessao }) {
 
   function limparFormulario() {
     setNome('');
+    setBuscaFornecedor('');
     setDescricao('');
     setPreco('0.00');
     setTaxaManutencao('0.00');
     setIdCategoria('');
+    setIdFornecedor('');
     setEditandoId(null);
   }
 
@@ -110,7 +122,8 @@ function Modelos({ aoExpirarSessao }) {
           descricao: descricao.trim(),
           preco: Number(preco),
           taxa_manutencao: Number(taxaManutencao),
-          id_categoria: Number(idCategoria)
+          id_categoria: Number(idCategoria),
+          id_fornecedor: Number(idFornecedor)
         })
       });
       await carregarDados();
@@ -131,6 +144,8 @@ function Modelos({ aoExpirarSessao }) {
     setPreco(String(modelo.preco ?? 0));
     setTaxaManutencao(String(modelo.taxa_manutencao ?? 0));
     setIdCategoria(String(modelo.id_categoria));
+    setIdFornecedor(modelo.id_fornecedor ? String(modelo.id_fornecedor) : '');
+    setBuscaFornecedor(modelo.fornecedor || '');
     setMensagem('');
     setErro('');
     setModalFormularioAberto(true);
@@ -149,6 +164,17 @@ function Modelos({ aoExpirarSessao }) {
       setErro(error.message);
     }
   }
+
+  const fornecedoresFiltrados = fornecedores.filter((fornecedor) => {
+    const termo = buscaFornecedor.trim().toLocaleLowerCase('pt-BR');
+    const cnpj = String(fornecedor.cnpj || '');
+    const cnpjNormalizado = cnpj.replace(/\D/g, '');
+    const termoNormalizado = termo.replace(/\D/g, '');
+    return !termo ||
+      fornecedor.nome.toLocaleLowerCase('pt-BR').includes(termo) ||
+      cnpj.toLocaleLowerCase('pt-BR').includes(termo) ||
+      (termoNormalizado && cnpjNormalizado.includes(termoNormalizado));
+  });
 
   return (
     <main className="equipamentos-container modelos-container">
@@ -173,6 +199,7 @@ function Modelos({ aoExpirarSessao }) {
               <tr>
                 <th>Nome</th>
                 <th>Categoria</th>
+                <th>Fornecedor</th>
                 <th>Descrição</th>
                 <th>Preço unitário</th>
                 <th>Taxa de manutenção</th>
@@ -184,6 +211,7 @@ function Modelos({ aoExpirarSessao }) {
                 <tr key={modelo.id_modelo}>
                   <td>{modelo.nome}</td>
                   <td>{modelo.categoria}</td>
+                  <td>{modelo.fornecedor || 'Não vinculado'}</td>
                   <td>{modelo.descricao || '-'}</td>
                   <td>{formatadorMoeda.format(Number(modelo.preco))}</td>
                   <td>{formatadorMoeda.format(Number(modelo.taxa_manutencao || 0))}</td>
@@ -220,6 +248,52 @@ function Modelos({ aoExpirarSessao }) {
                   maxLength={100}
                   required
                 />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="buscaFornecedorModelo">Fornecedor</label>
+                <input
+                  id="buscaFornecedorModelo"
+                  type="search"
+                  value={buscaFornecedor}
+                  onChange={(event) => {
+                    setBuscaFornecedor(event.target.value);
+                    setIdFornecedor('');
+                  }}
+                  placeholder="Pesquise por nome ou CNPJ"
+                  autoComplete="off"
+                />
+                <select
+                  id="fornecedorModelo"
+                  aria-label="Selecionar fornecedor"
+                  value={idFornecedor}
+                  onChange={(event) => {
+                    const fornecedorId = event.target.value;
+                    setIdFornecedor(fornecedorId);
+                    setBuscaFornecedor(
+                      fornecedores.find((fornecedor) =>
+                        String(fornecedor.id_fornecedor) === fornecedorId
+                      )?.nome || ''
+                    );
+                  }}
+                  required
+                >
+                  <option value="">Selecione um fornecedor</option>
+                  {fornecedoresFiltrados.map((fornecedor) => (
+                    <option
+                      key={fornecedor.id_fornecedor}
+                      value={fornecedor.id_fornecedor}
+                    >
+                      {fornecedor.nome} — {fornecedor.cnpj}
+                    </option>
+                  ))}
+                </select>
+                {fornecedores.length === 0 && (
+                  <small>Cadastre um fornecedor antes de salvar o modelo.</small>
+                )}
+                {fornecedores.length > 0 && fornecedoresFiltrados.length === 0 && (
+                  <small>Nenhum fornecedor encontrado para essa pesquisa.</small>
+                )}
               </div>
 
               <div className="campo">

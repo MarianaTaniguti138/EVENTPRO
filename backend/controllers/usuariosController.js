@@ -1,4 +1,38 @@
 const usuariosService = require('../services/usuarioService');
+const recuperacaoSenhaService = require('../services/recuperacaoSenhaService');
+
+// Criar link de redefinição para o próprio usuário ou outro usuário, restrito a administradores
+const criarLinkRedefinicao = async (req, res) => {
+  if (req.usuario.nivel_acesso !== 'Administrador') {
+    return res.status(403).json({
+      mensagem: 'Somente administradores podem gerar links de redefinição.'
+    });
+  }
+
+  const idUsuario = Number(req.params.id);
+  if (!Number.isInteger(idUsuario) || idUsuario <= 0) {
+    return res.status(400).json({ mensagem: 'ID de usuário inválido.' });
+  }
+
+  try {
+    const link = await recuperacaoSenhaService.criarLinkRedefinicao(idUsuario);
+    if (!link) {
+      return res.status(404).json({
+        mensagem: 'Usuário não encontrado ou desativado.'
+      });
+    }
+
+    return res.status(201).json({
+      mensagem: 'Link de redefinição criado. Ele expira em uma hora.',
+      link
+    });
+  } catch (error) {
+    console.error('Erro ao criar link de redefinição:', error.message);
+    return res.status(500).json({
+      mensagem: 'Não foi possível criar o link de redefinição.'
+    });
+  }
+};
 
 // Listar usuários
 const listarUsuarios = async (req, res) => {
@@ -160,6 +194,7 @@ const desativarUsuario = async (req, res) => {
 };
 
 module.exports = {
+  criarLinkRedefinicao,
   listarUsuarios,
   cadastrarUsuario,
   atualizarUsuario,

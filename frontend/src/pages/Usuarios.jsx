@@ -28,6 +28,8 @@ function Usuarios() {
   const [editandoId, setEditandoId] = useState(null);
   const [usuarioVisualizado, setUsuarioVisualizado] = useState(null);
   const [modalFormularioAberto, setModalFormularioAberto] = useState(false);
+  const [linkRedefinicao, setLinkRedefinicao] = useState(null);
+  const [gerandoLinkId, setGerandoLinkId] = useState(null);
 
   // Carregar usuários e funcionários
   useEffect(() => {
@@ -274,6 +276,32 @@ function Usuarios() {
     }
   }
 
+  async function criarLinkRedefinicao(usuario) {
+    setErro('');
+    setMensagem('');
+    setLinkRedefinicao(null);
+    setGerandoLinkId(usuario.id_usuario);
+
+    try {
+      const resposta = await apiFetch(
+        `${API}/${usuario.id_usuario}/link-redefinicao`,
+        { method: 'POST' }
+      );
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(dados.mensagem || 'Não foi possível criar o link.');
+      }
+
+      setLinkRedefinicao({ nome: usuario.nome, url: dados.link });
+      setMensagem(dados.mensagem);
+    } catch (error) {
+      setErro(error.message);
+    } finally {
+      setGerandoLinkId(null);
+    }
+  }
+
   // Mostrar funcionário associado
   function nomeFuncionario(id) {
     const funcionario = funcionarios.find(
@@ -309,6 +337,16 @@ function Usuarios() {
 
       <Mensagem mensagem={mensagem} erro={!modalFormularioAberto ? erro : ''} />
 
+      {linkRedefinicao && (
+        <section className="link-redefinicao" aria-live="polite">
+          <h2>Link para redefinir a senha de {linkRedefinicao.nome}</h2>
+          <p>Compartilhe este link diretamente com o usuário. Ele expira em uma hora e só pode ser usado uma vez.</p>
+          <a href={linkRedefinicao.url} target="_blank" rel="noreferrer">
+            {linkRedefinicao.url}
+          </a>
+        </section>
+      )}
+
       <section className="usuarios-lista">
         <h2>Usuários cadastrados</h2>
 
@@ -343,6 +381,14 @@ function Usuarios() {
                         tipo="visualizar"
                         aoClicar={() => setUsuarioVisualizado(usuario)}
                       />
+                      <button
+                        type="button"
+                        className="botao-link-redefinicao"
+                        onClick={() => criarLinkRedefinicao(usuario)}
+                        disabled={!usuario.ativo || gerandoLinkId === usuario.id_usuario}
+                      >
+                        {gerandoLinkId === usuario.id_usuario ? 'Gerando...' : 'Link de senha'}
+                      </button>
                       <AcaoTabela
                         tipo="editar"
                         aoClicar={() => editarUsuario(usuario)}

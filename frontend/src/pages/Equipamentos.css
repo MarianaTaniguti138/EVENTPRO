@@ -356,16 +356,24 @@
 /* Tabela */
 .tabela-responsiva {
   width: 100%;
-  overflow-x: auto;
+  max-width: 100%;
+  max-height: min(65vh, 640px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .equipamentos-lista table {
   width: 100%;
+  min-width: 640px;
   border-collapse: collapse;
   text-align: left;
 }
 
 .equipamentos-lista th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
   padding: 15px 14px;
   background: #f2f6fa;
   color: #43536a;

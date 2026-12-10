@@ -378,6 +378,18 @@ async function migrate() {
     await connection.query(`USE ${identificador(dbName)}`);
     await connection.query(sql);
     await connection.query(
+      `CREATE TABLE IF NOT EXISTS password_reset_tokens (
+        token_hash CHAR(64) NOT NULL PRIMARY KEY,
+        id_usuario INT NOT NULL,
+        expires_at DATETIME NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_password_reset_tokens_usuario (id_usuario),
+        CONSTRAINT fk_password_reset_usuario
+          FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+          ON DELETE CASCADE
+      )`
+    );
+    await connection.query(
       `ALTER TABLE contas_pagar
        MODIFY situacao ENUM('Pendente', 'Parcial', 'Paga', 'Cancelada')
        NOT NULL DEFAULT 'Pendente'`
@@ -399,6 +411,27 @@ async function migrate() {
       'taxa_manutencao',
       'DECIMAL(10, 2) NOT NULL DEFAULT 0.00'
     );
+    await adicionarColunaSeNecessario(
+      connection,
+      'modelos',
+      'id_fornecedor',
+      'INT NULL'
+    );
+    const [fkModeloFornecedor] = await connection.query(
+      `SELECT COUNT(*) AS quantidade
+       FROM information_schema.key_column_usage
+       WHERE table_schema = DATABASE()
+         AND table_name = 'modelos'
+         AND column_name = 'id_fornecedor'
+         AND referenced_table_name = 'fornecedores'`
+    );
+    if (fkModeloFornecedor[0].quantidade === 0) {
+      await connection.query(
+        `ALTER TABLE modelos
+         ADD CONSTRAINT fk_modelo_fornecedor
+         FOREIGN KEY (id_fornecedor) REFERENCES fornecedores(id_fornecedor)`
+      );
+    }
     await adicionarColunaSeNecessario(
       connection,
       'locacao_equipamentos',
